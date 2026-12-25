@@ -795,7 +795,8 @@ const pt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(sv.getScreenCTM().
 const stroke=x=>{rub+=Math.abs(x-px);px=x;if(rub>260){rub=0;moved=true;if(p.v>=3.1&&p.r=='tam'){add(3,10);face('🫧','Kỳ cọ sạch quá!')}else{add(1,6);face('♥','Thích quá, vuốt nữa đi!')}draw()}};
 sv.onpointerdown=e=>{moved=false;rub=0;if(!(p.v>=3)||e.target.id=='ball')return;const a=pt(e);px=a.x;d={x:a.x,y:a.y,head:a.y<130||(p.v>=3.1&&p.r=='tam')};sv.setPointerCapture(e.pointerId)};
 sv.onpointermove=e=>{if(!(p.v>=3))return;const a=pt(e);if(!d){if(e.pointerType=='mouse'&&a.y<130&&a.x>40&&a.x<260&&!p.z)stroke(a.x);return}
-if(d.head)return stroke(a.x);const dx=a.x-d.x,dy=a.y-d.y;if(!moved&&Math.hypot(dx,dy)<8)return;if(!moved){moved=true;sv.classList.add('hold');p.z=false;draw();face('!','Ối, mình bay rồi!')}cute.style.transform='translate('+dx+'px,'+dy+'px)'};
+if(d.head)return stroke(a.x);const dx=a.x-d.x,dy=a.y-d.y;if(!moved&&Math.hypot(dx,dy)<8)return;if(!moved){moved=true;sv.classList.add('hold');p.z=false;draw();face('!','Ối, mình bay rồi!')}const lo=pt({clientX:0,clientY:0}),hi=pt({clientX:innerWidth,clientY:innerHeight-48});
+cute.style.transform='translate('+Math.max(lo.x-30,Math.min(hi.x-270,dx))+'px,'+Math.max(lo.y-9,Math.min(hi.y-284,dy))+'px)'};
 sv.onpointerup=sv.onpointercancel=()=>{if(sv.classList.contains('hold'))face('?','Hạ cánh an toàn.');d=null;sv.classList.remove('hold');cute.style.transform=''};
 sv.onclick=e=>{if(moved){moved=false;return}if(e.target.id=='ball'){if(tired())return;add(1,10);add(2,-1);face('⚽','Sút! Vui quá!');draw();return}tap(e)};
 const go=r=>{if(!(p.v>=3))return;if(p.z&&r!='ngu')return face('z','Mình đang ngủ, đánh thức mình rồi mới đổi phòng nhé.');if(p.r!=r){q('#fr').hidden=true;q('#shop').hidden=true;q('#games').hidden=true}p.r=r;draw()};
@@ -810,7 +811,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-3';
+const BUILD='2026-12-25-4';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
