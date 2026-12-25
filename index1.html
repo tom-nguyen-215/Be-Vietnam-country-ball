@@ -605,7 +605,7 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 #lock{position:fixed;inset:0;z-index:200005;background:#07181d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#lock[hidden]{display:none}#lock input{width:160px}#old[hidden]{display:none}
 #tom #buy button,#tom #fr button{width:auto;height:auto;border-radius:12px;padding:8px 12px;box-shadow:none}#fr{background:#fff;color:#12303a;border-radius:12px;padding:6px}
 #md{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;width:min(440px,96vw);max-height:55%;overflow:auto;background:#f6fbfa;color:#12303a;border-radius:12px;box-shadow:0 12px 32px #0008;padding:8px}#md[hidden],#md [hidden]{display:none}
-#md header{display:flex}#md header span{flex:1;text-align:left;font-weight:600}.mb{display:flex;flex-direction:column;gap:8px;margin-top:8px}#pi{max-width:100%;max-height:200px;object-fit:contain}#au{width:100%}#nlist{white-space:pre-wrap;text-align:left}
+#md header{display:flex;position:sticky;top:-8px;background:#cfe0de;margin:-8px -8px 0;padding:6px 8px;z-index:2}#md header span{flex:1;text-align:left;font-weight:600}.mb{display:flex;flex-direction:column;gap:8px;margin-top:8px}#pi{max-width:100%;max-height:200px;object-fit:contain}#au{width:100%}#nlist{white-space:pre-wrap;text-align:left}
 </style>
 <section id="tom" class="on"><b><span id="tn">Bé Cute Hột Me</span>, phiên bản <span id="tv">1.0</span> · <span id="tc"></span> xu</b>
 <div class="st">🍚 <meter id="m0" max="100" low="30"></meter> 😊 <meter id="m1" max="100" low="30"></meter> ⚡ <meter id="m2" max="100" low="30"></meter> 🛁 <meter id="m3" max="100" low="30"></meter></div>
@@ -661,7 +661,7 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 <div id="md" hidden><header><span id="mt"></span><button id="mx2" aria-label="Đóng">✕</button></header>
 <div class="mb"><input type="file" id="mf" accept="audio/*" multiple aria-label="Chọn nhạc"><button id="demo">🎶 Nhạc của bé</button><audio id="au" controls></audio></div>
 <div class="mb"><input type="file" id="pf" accept="image/*" multiple aria-label="Chọn ảnh"><img id="pi" alt="Ảnh đang xem" hidden><button id="pn2" hidden>Ảnh tiếp ▶</button></div>
-<div class="mb"><textarea id="nw" rows="2" maxlength="200" placeholder="Viết vào nhật kí của bé"></textarea><button id="nsave">✏️ Ghi lại</button><div id="nlist"></div></div></div>
+<div class="mb"><textarea id="nw" rows="2" maxlength="200" placeholder="Viết vào nhật kí của bé"></textarea><button id="nsave">✏️ Ghi lại</button><div id="nlist"></div><button id="nclose">✖ Đóng nhật kí</button></div></div>
 <footer class="tb"><button id="st">⚙️ Cài đặt</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
 </section>
 <script>
@@ -767,7 +767,7 @@ const view=()=>{pi.src=photos[pos];pi.hidden=false;q('#pn2').hidden=photos.lengt
 q('#pf').onchange=e=>{if(!e.target.files.length)return;photos.forEach(URL.revokeObjectURL);photos=[...e.target.files].map(x=>URL.createObjectURL(x));pos=0;view()};
 q('#pn2').onclick=()=>{pos=(pos+1)%photos.length;view()};
 q('#nsave').onclick=()=>{const t=q('#nw').value.trim();if(!t)return;ghi('Bạn viết: '+t);q('#nw').value='';draw();list()};
-q('#mx2').onclick=closeMd;box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',closeMd));q('.os').addEventListener('click',closeMd);
+q('#mx2').onclick=q('#nclose').onclick=closeMd;box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',closeMd));q('.os').addEventListener('click',closeMd);
 const buy=q('#buy');
 box.querySelectorAll('[data-f]').forEach(b=>{const eatNow=b.onclick;b.onclick=()=>{if(!(p.v>=5.1))return eatNow();if(p.z)return face('z','Đánh thức mình dậy đã.');const f=b.dataset.f,gia=f=='Phở'?10:5;if(p.c<gia)return face('?','Không đủ '+gia+' xu, bấm Chơi để kiếm thêm nhé.');
 q('#shop').hidden=true;buy.textContent='';buy.hidden=false;
@@ -850,7 +850,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-10';
+const BUILD='2026-12-25-11';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
