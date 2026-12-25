@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VịnhOS</title>
+<style>
+:root{--bar:#0d2b33;--win:#f6fbfa;--ink:#12303a;--acc:#0f8b8d;--line:#cfe0de}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font:14px "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:#e3efee;border-radius:6px;padding:6px 10px}
+button:focus-visible{outline:2px solid #f2b134}
+#desk{position:fixed;inset:0 0 48px;background:linear-gradient(#9fd8d6,#2f8f94 55%,#14505c)}
+#icons{display:flex;flex-direction:column;flex-wrap:wrap;gap:8px;height:100%;padding:12px;align-content:flex-start}
+.ic{width:80px;background:none;color:#fff;text-shadow:0 1px 3px #000}
+.ic b{display:block;font-size:34px;font-weight:400}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--win);border-radius:10px;box-shadow:0 12px 32px #0006;overflow:hidden;min-width:250px;min-height:180px;resize:both;max-width:100%;max-height:100%}
+.win.max{inset:0!important;width:100%!important;height:100%!important;border-radius:0}
+.win header{display:flex;gap:4px;align-items:center;padding:5px 6px 5px 12px;background:var(--line);touch-action:none;user-select:none}
+.win header span{flex:1;font-weight:600}
+.body{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:6px;padding:8px;background:#fff}
+input{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;width:100%}
+.keys{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.term{background:#07181d;color:#9ff0d8;font-family:Consolas,monospace;white-space:pre-wrap}
+.term input{background:none;border:0;color:inherit;outline:0;padding:0}
+canvas{background:#fff;border:1px solid var(--line);max-width:100%;touch-action:none;margin:auto}
+#bar{position:fixed;left:0;right:0;bottom:0;height:48px;background:var(--bar);display:flex;gap:6px;align-items:center;padding:0 8px;color:#fff}
+#bar button{background:#1d4651;color:#fff;white-space:nowrap}
+#tasks{flex:1;display:flex;gap:4px;overflow-x:auto}
+#clock{text-align:right;font-size:12px}
+#menu{position:fixed;left:8px;bottom:56px;width:220px;background:var(--win);border-radius:10px;box-shadow:0 8px 30px #0008;padding:8px;display:none;z-index:99999}
+#menu button{display:block;width:100%;text-align:left;background:none}
+#menu button:hover{background:var(--line)}
+#off{position:fixed;inset:0;background:#000;color:#fff;display:none;place-items:center;z-index:100000}
+.body audio{flex-shrink:0;min-height:44px}
+</style>
+</head>
+<body>
+<main id="desk"><div id="icons"></div></main>
+<div id="menu"></div>
+<footer id="bar"><button id="start">🌊 Bắt đầu</button><div id="tasks"></div><button id="wifi" title="Wifi: bật" aria-label="Wifi"><svg width="18" height="16" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M2 8a15 15 0 0 1 20 0M6 12.500a9 9 0 0 1 12 0M10 17a3 3 0 0 1 4 0"/><line x1="3" y1="1" x2="21" y2="21" style="display:none"/></svg></button><button id="speaker" hidden title="Loa: bật" aria-label="Loa">🔊</button><div id="clock"></div></footer>
+<div id="off"><button>⏻ Khởi động lại</button></div>
+<script>
+const $=(s,e=document)=>e.querySelector(s);
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const load=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+let z=1,files={};
+try{files=JSON.parse(load('files'))||{}}catch(e){}
+
+const apps={
+note:['📝','Ghi chú',(b,name='ghichu.txt')=>{
+ b.innerHTML='<input aria-label="Tên tệp"><textarea placeholder="Viết gì đó..."></textarea><button>Lưu tệp</button>';
+ const [i,t,s]=b.children;i.value=name;t.value=files[name]||'';
+ s.onclick=()=>{files[i.value]=t.value;save('files',JSON.stringify(files));s.textContent='Đã lưu'};
+ t.oninput=()=>s.textContent='Lưu tệp';
+}],
+file:['📁','Tệp',b=>{
+ const draw=()=>{b.innerHTML='<button>Làm mới</button>';b.firstChild.onclick=draw;
+  const names=Object.keys(files);
+  if(!names.length)b.append('Chưa có tệp nào. Mở Ghi chú và bấm Lưu tệp.');
+  names.forEach(n=>{const r=document.createElement('div'),o=document.createElement('button'),d=document.createElement('button');
+   o.textContent='📄 '+n;o.onclick=()=>open(n.endsWith('.jpg')?'photo':'note',n);
+   d.textContent='Xóa';d.style.float='right';d.onclick=()=>{toTrash(n);draw()};
+   r.append(o,d);b.append(r)})};
+ draw();
+}],
+calc:['🧮','Máy tính',b=>{
+ b.innerHTML='<input readonly aria-label="Kết quả"><div class="keys"></div>';
+ const [o,k]=b.children;
+ [...'C()/789*456-123+0.⌫='].forEach(c=>{const x=document.createElement('button');x.textContent=c;k.append(x);
+  x.onclick=()=>{if(c=='C')o.value='';else if(c=='⌫')o.value=o.value.slice(0,-1);
+   else if(c=='='){try{if(!/^[\d+\-*/(). ]+$/.test(o.value))throw 0;const r=Function('return '+o.value)();o.value=isFinite(r)?+r.toFixed(10):'Lỗi'}catch(e){o.value='Lỗi'}}
+   else o.value=(o.value=='Lỗi'?'':o.value)+c}})
+}],
+paint:['🎨','Vẽ',b=>{
+ b.innerHTML='<div><input type="color" value="#0f8b8d" style="width:60px;height:32px"> <button>Xóa hết</button></div><canvas width="480" height="300"></canvas>';
+ const c=$('canvas',b),g=c.getContext('2d'),col=$('input',b);let on=false;
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...pos(e))};
+ c.onpointermove=e=>{if(on){g.strokeStyle=col.value;g.lineWidth=4;g.lineCap='round';g.lineTo(...pos(e));g.stroke()}};
+ c.onpointerup=c.onpointercancel=()=>on=false;
+ $('button',b).onclick=()=>g.clearRect(0,0,c.width,c.height);
+}],
+term:['💻','Dòng lệnh',b=>{
+ b.classList.add('term');b.innerHTML='<div>Gõ "help" để xem lệnh.\n</div><input aria-label="Lệnh" placeholder="> nhập lệnh">';
+ const [o,i]=b.children;
+ i.onkeydown=e=>{if(e.key!='Enter')return;const [c,...a]=i.value.trim().split(' ');i.value='';
+  if(c=='clear'){o.textContent='';return}
+  const cmd={help:'help, date, ls, cat <tệp>, echo <chữ>, open <note|file|calc|paint|term|set|update|snake|web|pet|sec|ai|music|games|photo|bin|tools>, clear',date:new Date().toLocaleString('vi-VN'),ls:Object.keys(files).join('\n')||'(trống)',cat:files[a.join(' ')]??'Không tìm thấy tệp',echo:a.join(' ')};
+  let out=cmd.hasOwnProperty(c)?cmd[c]:'Không có lệnh này';
+  if(c=='open'){out=apps.hasOwnProperty(a[0])?'Đã mở':'Không có ứng dụng này';if(apps.hasOwnProperty(a[0]))open(a[0])}
+  o.textContent+='> '+c+' '+a.join(' ')+'\n'+out+'\n';b.scrollTop=b.scrollHeight};
+}],
+set:['⚙️','Cài đặt',b=>{
+ b.append('Chọn hình nền:');
+ [['Vịnh biển','linear-gradient(#9fd8d6,#2f8f94 55%,#14505c)'],['Hoàng hôn','linear-gradient(#ffcf8b,#d9677a 55%,#3b2a5a)'],['Đêm sao','radial-gradient(at top,#35527a,#0a1024)'],['Rừng thông','linear-gradient(#cfe8c8,#4f8a5b,#173d2b)']].forEach(([n,v])=>{
+  const x=document.createElement('button');x.textContent=n;x.onclick=()=>{desk.style.background=v;save('bg',v)};b.append(x)})
+}]};
+
+function open(id,arg,force){
+ menu.style.display='none';
+ if(id=='note'&&arg&&isAudio(files[arg])){if(!apps.music){const d=screen('<p>Cần cập nhật lên bản 5.0 để phát nhạc.</p><button style="color:#12303a">Đóng</button>');$('button',d).onclick=()=>d.remove();return}id='music'}
+ if(broken(id)){const d=screen('<h3>Không mở được ứng dụng</h3><p>Tệp của ứng dụng trên ổ C: đã bị xóa.</p><button style="color:#12303a">Đóng</button>');$('button',d).onclick=()=>d.remove();return}
+ const old=[...desk.querySelectorAll('.win')].filter(x=>x.dataset.app==id).pop();
+ if(old&&!force){
+  const d=screen(`<div style="background:var(--win);color:var(--ink);border-radius:12px;padding:20px;max-width:320px"><h3>${apps[id][1]} đang mở</h3><p style="margin:10px 0">Bạn có muốn mở thêm một cửa sổ nữa không?</p><button>Mở thêm</button> <button>Dùng cửa sổ đang mở</button> <button>Hủy</button></div>`);
+  d.style.background='#0008';const [more,use,no]=d.querySelectorAll('button');
+  more.onclick=()=>{d.remove();open(id,arg,true)};
+  use.onclick=()=>{d.remove();old.style.display='flex';old.style.zIndex=++z};
+  no.onclick=()=>d.remove();use.focus();return}
+ const [icon,title,init]=apps[id],w=document.createElement('section'),t=document.createElement('button');
+ const small=innerWidth<600,n=desk.querySelectorAll('.win').length%6;
+ w.className='win';w.dataset.app=id;
+ w.style.cssText=`left:${small?4:110+n*30}px;top:${small?4+n*20:30+n*30}px;width:${small?innerWidth-8:id=='calc'?280:520}px;height:${id=='calc'?400:id=='snake'?490:420}px`;
+ w.innerHTML=`<header><span>${icon} ${title}</span><button aria-label="Thu nhỏ">—</button><button aria-label="Phóng to">□</button><button aria-label="Đóng">✕</button></header><div class="body"></div>`;
+ const front=()=>{w.style.display='flex';w.style.zIndex=++z};
+ const h=$('header',w),[mi,ma,cl]=h.querySelectorAll('button');
+ mi.onclick=()=>w.style.display='none';
+ ma.onclick=()=>w.classList.toggle('max');
+ cl.onclick=()=>{w.remove();t.remove()};
+ w.addEventListener('pointerdown',()=>w.style.zIndex=++z);
+ h.onpointerdown=e=>{if(e.target.closest('button')||w.classList.contains('max'))return;
+  const x=e.clientX-w.offsetLeft,y=e.clientY-w.offsetTop;h.setPointerCapture(e.pointerId);
+  h.onpointermove=m=>{w.style.left=Math.max(-200,Math.min(innerWidth-60,m.clientX-x))+'px';w.style.top=Math.max(0,Math.min(desk.clientHeight-36,m.clientY-y))+'px'};
+  h.onpointerup=h.onpointercancel=()=>h.onpointermove=null};
+ t.textContent=icon+' '+title;t.onclick=front;
+ desk.append(w);tasks.append(t);front();init($('.body',w),arg);
+}
+
+let ver=load('ver')||'1.0';
+const games=['🎮','Games',b=>{
+ b.append('Chọn trò chơi:');
+ ['snake','pet'].filter(id=>apps[id]&&!broken(id)).forEach(id=>{const x=document.createElement('button');x.textContent=apps[id][0]+' '+apps[id][1];x.style.cssText='text-align:left;font-size:18px;padding:12px';x.onclick=()=>open(id);b.append(x)});
+}];
+function addApp(id){if(['web','ai','music','photo'].includes(id))return;if(id=='sec')return;if(id=='pet')return;if(id=='snake'){apps.games=games;return addApp('games')}const [i,n]=apps[id];
+ const a=document.createElement('button');a.className='ic';a.innerHTML=`<b>${i}</b>${n}`;a.onclick=()=>open(id);a.dataset.launch=id;if(broken(id))a.style.display='none';icons.append(a);
+ const m=document.createElement('button');m.dataset.launch=id;if(broken(id))m.style.display='none';m.textContent=i+' '+n;m.onclick=()=>open(id);menu.insertBefore(m,menu.querySelector('.power'))}
+const snake=['🐍','Rắn săn mồi',b=>{
+ b.innerHTML='<div><label>Cấp độ <select><option value="220">Dễ</option><option value="150">Vừa</option><option value="90">Khó</option></select></label> <label>Map <select><option>Đồng trống</option><option>Hộp kín</option><option>Hai bức tường</option><option>Ngã tư</option></select></label></div><div></div><canvas width="300" height="300" style="flex-shrink:0"></canvas><div style="text-align:center"><button>←</button> <button>↑</button> <button>↓</button> <button>→</button> <button>Chơi lại</button></div>';
+ const [opts,info,c,pad]=b.children,[level,map]=opts.querySelectorAll('select'),g=c.getContext('2d'),D=[[-1,0],[0,-1],[0,1],[1,0]];
+ const wall=[()=>false,(x,y)=>!x||!y||x==14||y==14,(x,y)=>(y==4||y==9)&&x>2&&x<12,(x,y)=>(x==7&&y>1&&y<10)||(y==5&&x>1&&x<13)];
+ let s,d,last,f,dead,timer,hit;
+ const score=t=>info.textContent=`${t} Điểm: ${s.length-1}`;
+ const food=()=>{do f=[Math.random()*15|0,Math.random()*15|0];while(hit(...f)||s.some(v=>v+''==f+''))};
+ const draw=()=>{g.clearRect(0,0,300,300);g.fillStyle='#4a5a60';for(let x=0;x<15;x++)for(let y=0;y<15;y++)if(hit(x,y))g.fillRect(x*20,y*20,20,20);
+  g.fillStyle='#d9534f';g.fillRect(f[0]*20,f[1]*20,19,19);g.fillStyle='#0f8b8d';s.forEach(([x,y])=>g.fillRect(x*20,y*20,19,19))};
+ const step=()=>{if(!b.isConnected)return clearInterval(timer);
+  if(dead||b.closest('.win').style.display=='none')return;last=d;
+  const h=[s[0][0]+d[0],s[0][1]+d[1]],eat=h[0]==f[0]&&h[1]==f[1];
+  if(h.some(v=>v<0||v>14)||hit(...h)||s.slice(0,eat?s.length:-1).some(v=>v+''==h+'')){dead=true;return score('Thua rồi!')}
+  s.unshift(h);if(eat){food();score('')}else s.pop();draw()};
+ const reset=()=>{clearInterval(timer);hit=wall[map.selectedIndex];s=[[2,12]];d=last=[1,0];dead=false;food();score('');draw();timer=setInterval(step,+level.value);b.focus()};
+ const turn=n=>{if(n[0]+last[0]||n[1]+last[1])d=n};
+ pad.querySelectorAll('button').forEach((x,i)=>x.onclick=()=>i<4?turn(D[i]):reset());
+ level.onchange=map.onchange=reset;
+ b.tabIndex=0;b.onkeydown=e=>{const i=['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].indexOf(e.key);if(i>=0){e.preventDefault();turn(D[i])}};
+ reset();
+}];
+function unlock(){
+ const add=(id,a)=>{if(!apps[id]){apps[id]=a;addApp(id)}};
+ if(ver>='2.0')add('snake',snake);
+ if(ver>='3.0'){add('pet',pet);add('sec',sec)}
+ if(ver>='4.1')apps.file[2]=disk[2];
+ if(ver>='4.1.10'){apps.paint[2]=paintSave;add('ai',ai)}
+ if(ver>='4.2'){apps.note[2]=noteNew}
+ if(ver>='5.0'){add('music',music);speaker.hidden=false}
+}
+function screen(html){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:200000;background:#07181d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center';d.innerHTML=html;document.body.append(d);return d}
+function lock(){const pin=load('pin');if(!pin)return false;menu.style.display='none';
+ const d=screen('<h2>🔒 Đã khóa</h2><input type="password" inputmode="numeric" maxlength="4" aria-label="Mã PIN" style="width:140px;color:#12303a"><button>Mở khóa</button><p></p>');
+ const i=$('input',d),go=()=>{if(i.value==pin)d.remove();else{$('p',d).textContent='Sai mã PIN';i.value=''}};
+ $('button',d).onclick=go;i.onkeydown=e=>{if(e.key=='Enter')go()};i.focus();return true}
+function login(){menu.style.display='none';
+ const pin=load('pin');
+ const d=screen('<div style="font-size:64px">👤</div><h2>Đăng nhập VịnhOS</h2><input aria-label="Tên người dùng" placeholder="Tên của bạn" maxlength="20" style="width:200px;color:#12303a"><input type="password" inputmode="numeric" maxlength="4" aria-label="Mã PIN" placeholder="Mã PIN" style="width:200px;color:#12303a"><button style="color:#12303a">Đăng nhập</button><p></p>');
+ const [,,u,i,ok,msg]=d.children;u.value=load('user');i.hidden=!pin;
+ const go=()=>{if(!u.value.trim())return msg.textContent='Hãy nhập tên.';if(pin&&i.value!=pin){i.value='';return msg.textContent='Sai mã PIN.'}save('user',u.value.trim());d.remove()};
+ ok.onclick=go;u.onkeydown=i.onkeydown=e=>{if(e.key=='Enter')go()};(u.value&&pin?i:u).focus()}
+let virus=load('virus');
+function reboot(why){menu.style.display='none';off.style.display='none';
+ desk.querySelectorAll('.win').forEach(w=>w.remove());tasks.innerHTML='';
+ const d=screen('<h1>🌊 VịnhOS</h1><p>Đang khởi động lại...</p><progress></progress>');
+ setTimeout(()=>{d.remove();unlock();applyGone();
+  if(why!=='update'&&ver>='5.0'&&virus!='none'){
+   const err=screen('<h1>:(</h1><h2>Lỗi khởi động</h2><p>Virus giả lập chưa được diệt nên VịnhOS không khởi động được.<br>Mã lỗi: VIRUS_GIA_LAP</p><button style="color:#12303a">🧹 Diệt virus và khởi động lại</button>');
+   err.style.background='#0b4f9c';const fix=$('button',err);fix.onclick=()=>{fix.disabled=true;let n=0;
+    const t=setInterval(()=>{fix.textContent=`Đang diệt virus... ${++n}%`;if(n<100)return;clearInterval(t);virus='none';save('virus',virus);err.remove();reboot()},100)};return}
+  login()},2500)}
+const pet=['🐾','Bé Cute Hột Me',b=>{
+ let p={h:0,a:0,m:20,br:1};try{p=JSON.parse(load('pet'))||p}catch(e){}
+ b.innerHTML='<div style="font-size:64px;text-align:center"></div><div></div><button>🍞 Cho ăn bánh mì</button><button>🛒 Mua bánh (10 xu)</button><button>⚽ Chơi bắt bóng</button><button>👉 Chọc bé</button>';
+ const [face,info,feed,buy,play,poke]=b.children;
+ const draw=(t='')=>{face.textContent=p.a>=2?'😾':p.h>=60?'🥺':'😺';info.textContent=`Đói: ${p.h}/100. Bực tức: ${p.a}/3. Xu: ${p.m}. Bánh: ${p.br}. ${t}`;save('pet',JSON.stringify(p))};
+ feed.onclick=()=>{if(!p.br)return draw('Hết bánh rồi.');p.br--;p.h=Math.max(0,p.h-30);p.a=Math.max(0,p.a-1);draw('Ngon quá!')};
+ buy.onclick=()=>{if(p.m<10)return draw('Không đủ xu.');p.m-=10;p.br++;draw('Đã mua.')};
+ play.onclick=()=>{const win=Math.random()<.6;if(win)p.m+=5;p.h=Math.min(100,p.h+5);draw(win?'Bắt được bóng, +5 xu!':'Trượt mất rồi.')};
+ poke.onclick=()=>{p.a++;if(p.a<3)return draw('Bé đang bực đó!');p.a=0;draw();
+  const d=screen('<h1>:(</h1><p>Bé Cute giận quá làm sập máy rồi! (màn hình lỗi giả)</p><button>Dỗ bé và khởi động lại</button>');d.style.background='#a4161a';$('button',d).onclick=()=>{d.remove();reboot()}};
+ draw();
+ const t=setInterval(()=>{if(!b.isConnected)return clearInterval(t);p.h=Math.min(100,p.h+2);draw()},5000);
+}];
+const sec=['🛡️','Bảo mật',b=>{
+ b.innerHTML='<p>Đặt mã PIN 4 số cho màn hình khóa. Đây là khóa mô phỏng, đừng dùng mã PIN thật của bạn.</p><input type="password" inputmode="numeric" maxlength="4" aria-label="Mã PIN mới"><button>Lưu PIN</button><button>Tắt PIN</button><button>Khóa ngay</button><p></p>';
+ const [,i,ok,del,now,msg]=b.children;
+ const check=f=>()=>{const pin=load('pin');if(pin&&i.value!=pin)return msg.textContent='Nhập đúng PIN hiện tại để tắt.';f()};
+ del.onclick=check(()=>{save('pin','');msg.textContent='Đã tắt PIN.'});
+ ok.onclick=(()=>{const set=()=>{if(!/^\d{4}$/.test(i.value))return msg.textContent='PIN phải gồm đúng 4 chữ số.';save('pin',i.value);i.value='';msg.textContent=load('pin')?'Đã lưu PIN.':'Trình duyệt không cho lưu PIN.'};return()=>{if(load('pin'))return msg.textContent='Đã có PIN. Tắt PIN cũ trước khi đặt mới.';set()}})();
+ now.onclick=()=>{if(!lock())msg.textContent='Hãy đặt PIN trước.'};
+}];
+const sys={'VinhOS':{'System32':{'kernel.sys':'Nhân hệ điều hành (mô phỏng).','shell.dll':'Giao diện màn hình nền và thanh tác vụ.','drivers':{'wifi.sys':'Trình điều khiển wifi.','display.sys':'Trình điều khiển màn hình.'}},'explorer.exe':'Trình quản lý tệp.'},'boot.ini':'[boot]\nos=VinhOS\nversion=4.1','Program Files':{'Rắn săn mồi':{'snake.exe':'Trò chơi.'},'Bé Cute':{'pet.exe':'Thú cưng ảo.'}}};
+const fill=(path,about,names)=>{const dir=path.split('/').reduce((o,k)=>o[k]=o[k]||{},sys);names.split(' ').forEach(n=>dir[n]=`${about} (tệp mô phỏng)`)};
+fill('VinhOS/System32','Thư viện hệ thống','boot.dll user.dll memory.dll process.dll network.dll security.dll audio.dll video.dll print.dll time.dll login.exe taskmgr.exe services.exe update.exe cmd.exe config.sys');
+fill('VinhOS/System32/drivers','Trình điều khiển','keyboard.sys mouse.sys usb.sys disk.sys sound.sys bluetooth.sys touch.sys camera.sys');
+fill('VinhOS/Fonts','Phông chữ','Segoe.ttf Arial.ttf Times.ttf Consolas.ttf Calibri.ttf Tahoma.ttf');
+fill('VinhOS/Media','Âm thanh hệ thống','startup.wav shutdown.wav click.wav error.wav notify.wav');
+fill('VinhOS/Logs','Nhật ký hệ thống','boot.log update.log error.log security.log install.log');
+fill('VinhOS/Temp','Tệp tạm','cache01.tmp cache02.tmp cache03.tmp setup.tmp');
+fill('Program Files/Ghi chú','Thành phần Ghi chú','note.exe note.dll help.txt');
+fill('Program Files/Trình duyệt','Thành phần trình duyệt','web.exe engine.dll cache.dat bookmarks.dat');
+fill('Program Files/Máy phát nhạc','Thành phần máy phát nhạc','music.exe codec.dll playlist.dat');
+fill('Users/Public','Cấu hình người dùng','desktop.ini theme.cfg startmenu.cfg settings.dat');
+const disk=['💽','Ổ đĩa',b=>{
+ let path=[];
+ const item=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.style.textAlign='left';x.onclick=f;b.append(x)};
+ const text=t=>{const d=document.createElement('div');d.textContent=t;d.style.whiteSpace='pre-wrap';b.append(d)};
+ const go=v=>{path=v;draw()};
+ const draw=()=>{b.innerHTML='';
+  if(!path.length){text('Máy tính này');const used=new Blob([JSON.stringify(files)]).size;
+   item('💽 Ổ C: (Hệ thống), dùng 18 GB / 64 GB',()=>go(['C:']));text('');b.lastChild.innerHTML='<progress max="64" value="18" style="width:100%"></progress>';
+   item(`💾 Ổ D: (Dữ liệu), tệp của bạn: ${used} byte`,()=>go(['D:']));return}
+  item('⬅ Quay lại',()=>go(path.slice(0,-1)));text(path.join('\\'));
+  if(path[0]=='D:'){const kind=n=>isAudio(files[n])?'Nhạc':String(files[n]).startsWith('data:image/')?'Hình ảnh':'Tài liệu',all=Object.keys(files);
+   if(path.length==1){[['📄','Tài liệu'],['🖼️','Hình ảnh'],['🎵','Nhạc']].forEach(([ic,k])=>item(`📁 ${ic} ${k} (${all.filter(n=>kind(n)==k).length})`,()=>go(['D:',k])));return}
+   const names=all.filter(n=>kind(n)==path[1]);if(!names.length)text('Thư mục trống.');names.forEach(n=>{const row=document.createElement('div'),o=document.createElement('button'),x=document.createElement('button');
+   row.style.cssText='display:flex;gap:6px';
+   o.textContent=(isAudio(files[n])?'🎵 ':/\.(png|jpg)$/.test(n)?'🖼️ ':'📄 ')+n;o.title=n;o.style.cssText='flex:1;min-width:0;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';o.onclick=()=>open(n.endsWith('.jpg')?'photo':n.endsWith('.png')&&ver>='4.1.10'?'paint':'note',n);
+   x.textContent='🗑️';x.title='Xóa '+n;x.setAttribute('aria-label','Xóa '+n);
+   x.onclick=()=>{if(x.textContent=='🗑️'){x.textContent='Xóa?';x.style.background='#c0392b';x.style.color='#fff';setTimeout(()=>{x.textContent='🗑️';x.style.background=x.style.color=''},3000);return}
+    toTrash(n);draw()};
+   row.append(o,x);b.append(row)});item('🔄 Làm mới',draw);return}
+  const dir=path.slice(1).reduce((o,k)=>o[k],sys);
+  if(gone.length)item('♻️ Khôi phục tệp đã xóa',()=>{gone=[];save('gone','[]');applyGone();dispatchEvent(new Event('trash'));draw()});
+  for(const [n,v] of Object.entries(dir)){if(gone.includes([...path,n].join('/')))continue;const folder=typeof v=='object';item((folder?'📁 ':'⚙️ ')+n,()=>{
+   if(folder)return go([...path,n]);
+   b.innerHTML='';item('⬅ Quay lại',draw);text(n+'\n\n'+v);
+   item('🗑️ Xóa tệp này',()=>{if(!critical.includes(n)){gone.push([...path,n].join('/'));save('gone',JSON.stringify(gone));applyGone();dispatchEvent(new Event('trash'));return draw()}const d=screen('<h1>:(</h1><p></p><button>Khôi phục và khởi động lại</button>');d.style.background='#0b4f9c';$('p',d).textContent=`Bạn vừa xóa ${n}. Hệ thống gặp lỗi (mô phỏng).`;$('button',d).onclick=()=>{d.remove();reboot()}})})}
+ };
+ draw();
+}];
+const paintBase=apps.paint[2];
+const paintSave=(b,name)=>{paintBase(b);
+ const c=$('canvas',b),row=document.createElement('div');
+ row.innerHTML='<input aria-label="Tên tranh" style="width:150px"> <button>💾 Lưu vào ổ D:</button> <a download>Tải ảnh về</a>';b.append(row);
+ const [i,x,a]=row.children;i.value=name||'tranh.png';
+ if(files[name]){const im=new Image();im.onload=()=>c.getContext('2d').drawImage(im,0,0);im.src=files[name]}
+ x.onclick=()=>{let n=i.value.trim()||'tranh';if(!n.endsWith('.png'))n+='.png';files[n]=c.toDataURL();save('files',JSON.stringify(files));i.value=n;x.textContent=load('files').includes(files[n])?'Đã lưu':'Chỉ lưu tạm'};
+ c.addEventListener('pointerdown',()=>x.textContent='💾 Lưu vào ổ D:');
+ a.href='#';a.onclick=()=>{a.href=c.toDataURL();a.download=i.value||'tranh.png'};
+};
+const ai=['🤖','Trợ lý AI',b=>{
+ b.innerHTML='<div style="flex:1;overflow:auto;white-space:pre-wrap"></div><input aria-label="Tin nhắn" placeholder="Nhắn gì đó rồi nhấn Enter">';
+ const [log,i]=b.children;const say=t=>{log.textContent+=t+'\n\n';log.scrollTop=log.scrollHeight};
+ say('🤖 Mình là AI giả lập. Thử hỏi: mấy giờ, hôm nay ngày mấy, 12*5, mở vẽ, kể chuyện cười.');
+ i.onkeydown=e=>{const q=i.value.trim();if(e.key!='Enter'||!q)return;i.value='';say('🧑 '+q);
+  const t=q.toLowerCase();let r='Mình chỉ trả lời được vài câu có sẵn thôi.';
+  const app=[['vẽ','paint'],['ghi chú','note'],['máy tính','calc'],['tệp','file'],['web','web'],['thú cưng','pet']].find(([k])=>t.includes('mở '+k));
+  if(app){open(app[1]);r='Đã mở '+app[0]+'.'}
+  else if(t.includes('mấy giờ'))r=new Date().toLocaleTimeString('vi-VN');
+  else if(t.includes('ngày'))r=new Date().toLocaleDateString('vi-VN');
+  else if(/^[\d+\-*/(). ]+$/.test(t)){try{r='Kết quả: '+Function('return '+t)()}catch(x){r='Phép tính chưa đúng.'}}
+  else if(t.includes('cười'))r='Vì sao máy tính bị cảm? Vì nó để Windows mở!';
+  else if(/chào|hello|hi\b/.test(t))r='Chào bạn! Mình giúp gì được?';
+  say('🤖 '+r)};
+}];
+const secBase=sec[2];
+sec[2]=b=>{secBase(b);if(ver<'5.0')return;
+ const box=document.createElement('div');
+ box.innerHTML='<h3>Quét virus (giả lập)</h3><progress max="100" value="0" style="width:100%"></progress><div></div><button>🔍 Quét</button> <button hidden>🧹 Diệt virus</button> <button>🐛 Tạo virus thử</button>';
+ b.append(box);
+ const [,bar,msg,scan,kill,make]=box.children;
+ const all=['Trojan.GiaLap (boot.tmp)','Sau.MayTinh (game.tmp)','Ads.PopUp (qc.tmp)'];
+ let bad=virus=='none'?[]:all,timer;
+ scan.onclick=()=>{clearInterval(timer);bar.value=0;kill.hidden=true;scan.disabled=make.disabled=true;
+  timer=setInterval(()=>{if(!b.isConnected)return clearInterval(timer);bar.value+=5;msg.textContent='Đang quét... '+bar.value+'%';
+   if(bar.value<100)return;clearInterval(timer);scan.disabled=make.disabled=false;kill.hidden=!bad.length;
+   msg.innerText=bad.length?`Phát hiện ${bad.length} mối đe dọa:\n${bad.join('\n')}`:'✅ Máy sạch, không có virus.'},120)};
+ kill.onclick=()=>{kill.disabled=scan.disabled=make.disabled=true;bar.value=0;
+  timer=setInterval(()=>{if(!b.isConnected)return clearInterval(timer);bar.value+=1;
+   msg.textContent=`Đang diệt ${bad[Math.min(bad.length-1,bar.value*bad.length/100|0)]}... ${bar.value}%`;
+   if(bar.value<100)return;clearInterval(timer);bad=[];virus='none';save('virus',virus);
+   kill.hidden=true;kill.disabled=scan.disabled=make.disabled=false;msg.textContent='✅ Đã diệt hết virus giả lập.'},100)};
+ make.onclick=()=>{bad=all;virus='';save('virus',virus);bar.value=0;kill.hidden=true;msg.textContent='Đã tạo virus thử. Bấm Quét để tìm.'};
+};
+const noteBase=apps.note[2],setBase=apps.set[2];
+const noteNew=(b,name)=>{if(!name){let n=1;while(files[`ghichu${n}.txt`]!==undefined)n++;name=`ghichu${n}.txt`}
+ noteBase(b,name);
+ const x=document.createElement('button');x.textContent='🔄 Làm mới (trang trống)';
+ x.onclick=()=>{const t=$('textarea',b),i=$('input',b);if(t.value&&t.value!==(files[i.value]||'')&&x.dataset.ok!=t.value){x.dataset.ok=t.value;x.textContent='Chưa lưu! Bấm lần nữa để bỏ';return}
+  b.innerHTML='';noteNew(b)};
+ b.append(x);
+};
+const setNew=b=>{setBase(b);
+ const box=document.createElement('div');
+ const size=new Blob([JSON.stringify(files)]).size,n=Object.keys(files).length;
+ box.innerHTML=`<h3>Giới thiệu</h3><p>VịnhOS: hệ điều hành mô phỏng chạy trong trình duyệt.</p><h3>Phiên bản</h3><p>${ver}</p><h3>Dung lượng</h3><p>Ổ C: 18 / 64 GB (số liệu mô phỏng)<br>Tệp của bạn: ${n} tệp, ${(size/1024).toFixed(1)} KB</p><h3>Màn hình</h3><p>${innerWidth} × ${innerHeight} điểm ảnh</p><h3>Mạng và bảo mật</h3><p>Wifi giả lập: ${net?'bật':'tắt'}<br>Mã PIN: ${load('pin')?'đã đặt':'chưa đặt'}</p>`;
+ b.append(box);
+};
+function addWallpaper(q){
+ const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:6px';
+ box.innerHTML='<h3>Ảnh từ máy</h3><input type="file" accept="image/*" aria-label="Chọn ảnh làm hình nền"><h3>Ảnh trong ổ D:</h3><div style="display:flex;flex-wrap:wrap;gap:6px"></div><p></p>';
+ const [,pick,,list,msg]=box.children;
+ const use=src=>{const im=new Image();
+  im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+   const bg=`url("${c.toDataURL('image/jpeg',.8)}") center / cover`;desk.style.background=bg;save('bg',bg);
+   msg.textContent=load('bg')===bg?'Đã đổi hình nền.':'Đã đổi hình nền, nhưng bộ nhớ đầy hoặc bị chặn nên lần sau sẽ mất.'};
+  im.onerror=()=>msg.textContent='Không mở được ảnh này. Hãy thử ảnh JPG hoặc PNG.';im.src=src};
+ pick.onchange=()=>{const f=pick.files[0];if(!f)return;const r=new FileReader();r.onload=()=>use(r.result);r.readAsDataURL(f)};
+ const names=Object.keys(files).filter(n=>String(files[n]).startsWith('data:image/'));
+ if(!names.length)list.textContent='Chưa có ảnh. Hãy lưu tranh trong Vẽ hoặc lưu ảnh trong Xem ảnh.';
+ names.forEach(n=>{const x=document.createElement('button'),im=document.createElement('img');im.src=files[n];im.alt=n;im.style.cssText='width:80px;height:56px;object-fit:cover;display:block';x.title=n;x.append(im);x.onclick=()=>use(files[n]);list.append(x)});
+ q.append(box);
+}
+function addReset(b){
+ [['📁 Reset, giữ dữ liệu','Đưa VịnhOS về bản 1.0, xóa hình nền và mã PIN. Giữ ghi chú, tranh, thú cưng và tên người dùng.',['bg','ver','pin','virus','gone'],'#b9770e'],
+  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pet','tom','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
+  const h=document.createElement('div'),x=document.createElement('button'),no=document.createElement('button');
+  h.innerHTML=`<h3>${name}</h3><p>${about}</p>`;x.textContent=name;x.style.cssText=`background:${color};color:#fff`;no.textContent='Hủy';no.hidden=true;
+  let sure=false;
+  const code=document.createElement('input'),warn=document.createElement('p');
+  code.type='password';code.inputMode='numeric';code.maxLength=4;code.placeholder='Nhập mã PIN để reset';code.setAttribute('aria-label','Mã PIN để reset');code.hidden=!load('pin');
+  x.onclick=()=>{const pin=load('pin');warn.textContent='';
+   if(pin&&code.value!==pin){code.hidden=false;code.value='';code.focus();sure=false;no.hidden=true;x.textContent=name;warn.textContent='Nhập đúng mã PIN rồi bấm lại.';return}
+   if(!sure){sure=true;no.hidden=false;x.textContent='Bấm lần nữa để xác nhận';return}
+   keys.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+   if(keys.includes('files'))try{indexedDB.deleteDatabase('vinhos')}catch(e){}
+   const d=screen('<h1>🌊 VịnhOS</h1><p>Đang đặt lại hệ thống...</p><progress></progress>');
+   setTimeout(()=>{try{location.reload()}catch(e){d.textContent='Hãy tải lại trang để hoàn tất.'}},2000)};
+  no.onclick=()=>{sure=false;no.hidden=true;x.textContent=name};
+  h.append(code,x,' ',no,warn);b.append(h);
+ });
+}
+apps.update=['🔄','Cập nhật',b=>{
+ const draw=()=>{b.innerHTML=`<h3>Phiên bản ${ver}</h3><div></div><progress max="100" value="0" hidden style="width:100%"></progress><button></button>`;
+  const [,msg,bar,btn]=b.children;
+  if(ver=='5.0'){msg.textContent='Bấm nút để kiểm tra bản mới.';btn.textContent='Kiểm tra cập nhật';
+   btn.onclick=()=>{btn.disabled=true;bar.hidden=false;bar.value=0;
+    const t=setInterval(()=>{if(!b.isConnected)return clearInterval(t);bar.value+=5;msg.textContent='Đang kiểm tra cập nhật... '+bar.value+'%';
+     if(bar.value>=100){clearInterval(t);bar.hidden=true;btn.disabled=false;btn.textContent='Kiểm tra lại';msg.textContent=`✅ Không có bản cập nhật mới. Bạn đang dùng bản mới nhất (${ver}). Kiểm tra lúc ${new Date().toLocaleTimeString('vi-VN')}.`}},100)};
+   return}
+  const next='5.0',what='tất cả tính năng: rắn săn mồi, thú cưng, bảo mật, diệt virus, ổ đĩa, AI giả lập, lưu tranh, máy phát nhạc, loa, reset system';
+  msg.textContent='Bấm nút để kiểm tra bản mới.';btn.textContent='Kiểm tra cập nhật';
+  btn.onclick=()=>{msg.textContent=`Có bản ${next}: ${what}.`;btn.textContent='Tải và cài đặt';
+   btn.onclick=()=>{btn.disabled=true;bar.hidden=false;
+    const t=setInterval(()=>{if(!b.isConnected)return clearInterval(t);bar.value+=4;msg.textContent='Đang cài đặt... '+bar.value+'%';
+     if(bar.value>=100){clearInterval(t);msg.textContent='Cần khởi động lại để hoàn tất.';btn.disabled=false;btn.textContent='Khởi động lại ngay';
+      btn.onclick=()=>{ver=next;save('ver',ver);reboot('update')}}},150)}}};
+ draw();
+}];
+let net=true;
+wifi.onclick=()=>{net=!net;wifi.style.opacity=net?1:.4;$('line',wifi).style.display=net?'none':'';wifi.title=net?'Wifi: bật':'Wifi: tắt';dispatchEvent(new Event('wifi'))};
+apps.web=['🌐','Trình duyệt',b=>{
+ b.innerHTML='<div style="display:flex;gap:4px"><button>⌂</button><input aria-label="Địa chỉ" placeholder="Nhập địa chỉ web hoặc từ khóa"><button>Đi</button></div><a target="_blank" rel="noopener" hidden>Trang không hiện? Mở trong tab mới</a><div style="flex:1;display:flex;flex-direction:column;gap:6px"></div>';
+ const [nav,link,view]=b.children,[home,inp,go]=nav.children;let url='';
+ const show=()=>{view.innerHTML='';link.hidden=!url||!net;
+  if(!net){view.textContent='Không có mạng. Bấm biểu tượng wifi trên thanh tác vụ để bật lại.';return}
+  if(!url){view.innerHTML='<h3>Trang chủ</h3>';[['Wikipedia tiếng Việt','https://vi.m.wikipedia.org'],['Bản đồ OpenStreetMap','https://www.openstreetmap.org/export/embed.html'],['Example','https://example.com']].forEach(([n,u])=>{const x=document.createElement('button');x.textContent=n;x.onclick=()=>visit(u);view.append(x)});return}
+  const f=document.createElement('iframe');f.title='Trang web';f.sandbox='allow-scripts allow-same-origin allow-forms allow-popups';f.style.cssText='flex:1;border:0;background:#fff';f.src=url;link.href=url;view.append(f)};
+ const visit=u=>{url=u;inp.value=u;show()};
+ go.onclick=()=>{const v=inp.value.trim();if(v)visit(/^https?:\/\//.test(v)?v:/^\S+\.\S+$/.test(v)?'https://'+v:'https://vi.m.wikipedia.org/w/index.php?search='+encodeURIComponent(v))};
+ inp.onkeydown=e=>{if(e.key=='Enter')go.onclick()};
+ home.onclick=()=>{inp.value='';visit('')};
+ const change=()=>{if(!b.isConnected)return removeEventListener('wifi',change);show()};
+ addEventListener('wifi',change);show();
+}];
+
+let muted=false,vol=.5;
+const sound=()=>{speaker.textContent=muted?'🔇':'🔊';speaker.title=muted?'Loa: tắt':'Loa: bật';dispatchEvent(new Event('sound'))};
+speaker.onclick=()=>{muted=!muted;sound()};
+const music=['🎵','Máy phát nhạc',b=>{
+ const songs={'Ode to Joy (Beethoven)':'EEFGGFEDCCDEEDD','Twinkle Twinkle':'CCGGAAGFFEEDDC','Gam đô trưởng':'CDEFGABABGFEDC'};
+ const hz={C:262,D:294,E:330,F:349,G:392,A:440,B:494};
+ b.innerHTML='<div>Chọn một bài để phát.</div><label>Âm lượng <input type="range" min="0" max="1" step=".05"></label><button>⏹ Dừng</button><div>Hoặc mở tệp nhạc trên máy của bạn:</div><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac" aria-label="Tệp nhạc"><audio controls style="width:100%"></audio>';
+ const [info,label,stop,,pick,au]=b.children,range=$('input',label);
+ let ctx,gain,timer,url;
+ const apply=()=>{au.volume=vol;au.muted=muted;if(gain)gain.gain.value=muted?0:vol*.4;range.value=vol};
+ const halt=()=>{clearInterval(timer);if(ctx){ctx.close();ctx=gain=null}};
+ const play=(name,notes)=>{halt();au.pause();
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return info.textContent='Trình duyệt không hỗ trợ phát âm thanh.';
+  ctx=new AC();gain=ctx.createGain();gain.connect(ctx.destination);apply();info.textContent='Đang phát: '+name;
+  [...notes].forEach((n,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.4;o.type='triangle';o.frequency.value=hz[n];
+   g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.01,t+.38);o.connect(g).connect(gain);o.start(t);o.stop(t+.4)});
+  const end=ctx.currentTime+notes.length*.4;
+  timer=setInterval(()=>{if(ctx.currentTime>end){halt();info.textContent='Đã phát xong.'}},300)};
+ for(const [name,notes] of Object.entries(songs)){const x=document.createElement('button');x.textContent='▶ '+name;x.onclick=()=>play(name,notes);b.insertBefore(x,label)}
+ stop.onclick=()=>{halt();au.pause();info.textContent='Đã dừng.'};
+ const fallback=async f=>{try{halt();const AC=window.AudioContext||window.webkitAudioContext;
+   ctx=new AC();gain=ctx.createGain();gain.connect(ctx.destination);apply();const mine=ctx;mine.resume();
+   info.textContent='Đang giải mã: '+f.name;
+   const buf=await mine.decodeAudioData(await f.arrayBuffer());if(ctx!==mine)return;
+   const src=mine.createBufferSource();src.buffer=buf;src.connect(gain);src.start();info.textContent='Đang phát: '+f.name+' (bấm ⏹ Dừng để tắt)';
+   src.onended=()=>{if(ctx===mine){halt();info.textContent='Đã phát xong.'}};
+  }catch(e){halt();info.textContent='Không phát được tệp này. Hãy thử tệp MP3 hoặc WAV khác.'}};
+ b.playFile=(f,title=f.name)=>{halt();if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);
+  let tried=false;const retry=()=>{if(!tried){tried=true;au.pause();fallback(f)}};
+  au.onerror=retry;au.src=url;info.textContent='Tệp: '+title;
+  const r=au.play();if(r)r.catch(e=>{if(e.name=='NotAllowedError')info.textContent='Bấm ▶ trên thanh phát để nghe '+title;else retry()});
+  };
+ pick.onchange=()=>{const f=pick.files[0];if(f){b.last=f;b.playFile(f)}};
+ range.oninput=()=>{vol=+range.value;apply()};au.onplay=halt;
+ addEventListener('sound',apply);apply();
+ const watch=setInterval(()=>{if(b.isConnected)return;clearInterval(watch);halt();au.pause();if(url)URL.revokeObjectURL(url);removeEventListener('sound',apply)},300);
+}];
+
+apps.set[2]=b=>{
+ b.innerHTML='<nav style="display:flex;flex-wrap:wrap;gap:6px"></nav><div></div>';
+ const [nav,view]=b.children;
+ const items=[['🖼️ Hình nền',q=>{setBase(q);addWallpaper(q)}],['🔄 Cập nhật',q=>apps.update[2](q)]];
+ if(apps.sec)items.push(['🛡️ Bảo mật',q=>{apps.sec[2](q);if(ver>='5.0')q.lastChild.hidden=true}]);
+ if(ver>='5.0')items.push(['🦠 Diệt virus',q=>{apps.sec[2](q);[...q.children].slice(0,-1).forEach(c=>c.hidden=true)}]);
+ if(ver>='4.2')items.push(['ℹ️ Giới thiệu',q=>{const t=document.createElement('div');setNew(t);q.append(t.lastChild)}]);
+ if(ver>='5.0')items.push(['♻️ Đặt lại',addReset]);
+ const buttons=items.map(([name,render])=>{const x=document.createElement('button');x.textContent=name;nav.append(x);
+  x.onclick=()=>{buttons.forEach(o=>{o.style.background='';o.style.color=''});x.style.background='var(--acc)';x.style.color='#fff';
+   const q=document.createElement('div');q.style.cssText='display:flex;flex-direction:column;gap:6px';view.replaceChildren(q);render(q)};
+  return x});
+ buttons[0].click();
+};
+
+apps.photo=['🖼️','Xem ảnh',(b,open1)=>{
+ b.innerHTML='<input type="file" accept="image/*" multiple aria-label="Chọn ảnh"><button>📂 Ảnh trong ổ D:</button><div></div><img alt="" style="flex:1;min-height:0;object-fit:contain"><div style="display:flex;gap:6px;justify-content:center"><button>◀ Trước</button><button>🔍 Phóng to / thu nhỏ</button><button>Sau ▶</button></div>';
+ const [pick,disk,info,img,nav]=b.children,[prev,zoom,next]=nav.children;
+ let list=[],n=0,urls=[],big=false;
+ const free=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[]};
+ const show=()=>{const it=list[n];img.hidden=nav.hidden=!it;big=false;img.style.flex='1';img.style.width='';
+  if(!it){info.textContent='Chưa có ảnh. Chọn ảnh trên máy, hoặc lưu tranh trong Vẽ.';return}
+  img.src=it[1];img.alt=it[0];info.textContent=`${it[0]} (${n+1}/${list.length})`};
+ const fromDisk=()=>{free();list=Object.keys(files).filter(k=>String(files[k]).startsWith('data:image/')).map(k=>[k,files[k]]);n=Math.max(0,list.findIndex(x=>x[0]===open1));show()};
+ pick.onchange=()=>{if(!pick.files.length)return;free();list=[...pick.files].map(f=>{const u=URL.createObjectURL(f);urls.push(u);return[f.name,u]});n=0;show()};
+ const keep=document.createElement('button');keep.textContent='💾 Lưu vào ổ D:';b.insertBefore(keep,img);
+ keep.onclick=()=>{if(!list[n]||!img.naturalWidth)return info.textContent='Chưa có ảnh để lưu.';
+  if(list[n][1].startsWith('data:'))return info.textContent='Ảnh này đã ở trong ổ D:.';
+  const k=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+  const base=list[n][0].replace(/\.[^.]*$/,'');let name=base+'.jpg',m=2;while(files[name]!==undefined)name=`${base} (${m++}).jpg`;
+  try{files[name]=c.toDataURL('image/jpeg',.85)}catch(e){return info.textContent='Trang web này chỉ cho xem, không cho lưu ảnh. Hãy tải ảnh về máy rồi chọn từ máy.'}const data=JSON.stringify(files);save('files',data);
+  info.textContent=load('files')===data?'Đã lưu vào ổ D: với tên '+name:'Bộ nhớ trình duyệt đầy hoặc bị chặn: '+name+' chỉ được lưu tạm đến khi đóng trang.'};
+ img.onerror=()=>info.textContent='Không mở được ảnh này. Hãy thử tệp JPG hoặc PNG.';
+ disk.onclick=fromDisk;
+ prev.onclick=()=>{n=(n+list.length-1)%list.length;show()};next.onclick=()=>{n=(n+1)%list.length;show()};
+ zoom.onclick=()=>{big=!big;img.style.flex=big?'0 0 auto':'1';img.style.width=big?'200%':''};
+ fromDisk();
+ const watch=setInterval(()=>{if(!b.isConnected){clearInterval(watch);free()}},500);
+}];
+
+let trash={};
+try{trash=JSON.parse(load('trash'))||{}}catch(e){}
+const freeName=(o,n)=>{let m=n,i=2;const dot=n.lastIndexOf('.'),base=dot<0?n:n.slice(0,dot),ext=dot<0?'':n.slice(dot);while(o[m]!==undefined)m=`${base} (${i++})${ext}`;return m};
+const store=()=>{save('files',JSON.stringify(files));save('trash',JSON.stringify(trash));dispatchEvent(new Event('trash'))};
+function toTrash(n){trash[freeName(trash,n)]=files[n];delete files[n];store()}
+apps.bin=['🗑️','Thùng rác',b=>{
+ const draw=()=>{if(!b.isConnected)return removeEventListener('trash',draw);b.innerHTML='';
+  const names=Object.keys(trash);
+  if(!names.length&&!gone.length){b.textContent='Thùng rác trống.';return}
+  gone.forEach(g=>{const row=document.createElement('div'),t=document.createElement('span'),r=document.createElement('button');
+   row.style.cssText='display:flex;gap:6px;align-items:center';t.textContent='⚙️ '+g;t.style.cssText='flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';t.title=g;
+   r.textContent='↩ Khôi phục';r.onclick=()=>{gone=gone.filter(x=>x!==g);save('gone',JSON.stringify(gone));applyGone();dispatchEvent(new Event('trash'))};row.append(t,r);b.append(row)});
+  if(!names.length)return;
+  const empty=document.createElement('button');empty.textContent=`Dọn sạch thùng rác (${names.length} tệp)`;let sure=false;
+  empty.onclick=()=>{if(!sure){sure=true;empty.textContent='Bấm lần nữa để xóa vĩnh viễn';empty.style.background='#c0392b';empty.style.color='#fff';return}Object.values(trash).filter(isAudio).forEach(k=>tracks('readwrite',o=>o.delete(k)).catch(()=>{}));trash={};store()};
+  b.append(empty);
+  names.forEach(n=>{const row=document.createElement('div'),t=document.createElement('span'),r=document.createElement('button');
+   row.style.cssText='display:flex;gap:6px;align-items:center';t.textContent=n;t.style.cssText='flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis';
+   r.textContent='↩ Khôi phục';r.onclick=()=>{files[freeName(files,n)]=trash[n];delete trash[n];store()};row.append(t,r);b.append(row)})};
+ addEventListener('trash',draw);draw();
+}];
+
+let gone=[];
+try{gone=JSON.parse(load('gone'))||[]}catch(e){}
+const critical='kernel.sys shell.dll explorer.exe boot.ini boot.dll config.sys user.dll memory.dll process.dll login.exe display.sys disk.sys'.split(' ');
+const owner={'note.exe':'note','note.dll':'note','web.exe':'web','engine.dll':'web','music.exe':'music','codec.dll':'music','snake.exe':'snake','pet.exe':'pet'};
+const has=name=>gone.some(p=>p.split('/').pop()==name);
+const broken=id=>gone.some(p=>owner[p.split('/').pop()]==id);
+function applyGone(){
+ document.querySelectorAll('[data-launch]').forEach(x=>x.style.display=broken(x.dataset.launch)?'none':'');
+ desk.querySelectorAll('.win').forEach(w=>{if(broken(w.dataset.app))w.querySelector('[aria-label="Đóng"]').click()});
+ const noNet=has('wifi.sys');wifi.hidden=noNet;if(noNet){net=false}else if(wifi.style.opacity!='0.4')net=true;
+ speaker.hidden=has('sound.sys')||ver<'5.0';if(has('sound.sys')){muted=true;dispatchEvent(new Event('sound'))}
+}
+
+const tracks=(mode,run)=>new Promise((ok,no)=>{const r=indexedDB.open('vinhos',1);r.onupgradeneeded=()=>r.result.createObjectStore('music');r.onerror=()=>no(r.error);
+ r.onsuccess=()=>{const db=r.result,t=db.transaction('music',mode),q=run(t.objectStore('music'));t.oncomplete=()=>{db.close();ok(q.result)};t.onerror=t.onabort=()=>{db.close();no(t.error)}}});
+const tempTracks={};
+const isAudio=v=>String(v).startsWith('audio:');
+const musicBase=music[2];
+music[2]=(b,name)=>{musicBase(b);
+ const keep=document.createElement('button'),head=document.createElement('h3'),list=document.createElement('div'),msg=document.createElement('p');
+ keep.textContent='💾 Lưu bài vừa chọn vào ổ D:';head.textContent='Nhạc trong ổ D:';list.style.cssText='display:flex;flex-direction:column;gap:6px';b.append(keep,msg,head,list);
+ const play=async n=>{try{const r=tempTracks[files[n]]||await tracks('readonly',o=>o.get(files[n]));if(!r)throw 0;b.playFile(r.data?new Blob([r.data],{type:r.type}):r,n)}catch(e){msg.textContent='Không đọc được bài này.'}};
+ const draw=()=>{list.innerHTML='';const names=Object.keys(files).filter(n=>isAudio(files[n]));
+  if(!names.length)list.textContent='Chưa có bài nào.';
+  names.forEach(n=>{const x=document.createElement('button');x.textContent='🎵 '+n;x.style.textAlign='left';x.onclick=()=>play(n);list.append(x)})};
+ keep.onclick=async()=>{const f=b.last;if(!f)return msg.textContent='Hãy chọn một tệp nhạc trên máy trước.';
+  const key='audio:'+Date.now()+Math.random();keep.disabled=true;msg.textContent='Đang lưu...';
+  try{const rec={data:await f.arrayBuffer(),type:f.type};let why='';
+   try{await tracks('readwrite',o=>o.put(rec,key))}catch(e){why=(e&&e.name)||'bị chặn';tempTracks[key]=rec}
+   const n=freeName(files,f.name);files[n]=key;store();b.last=null;draw();
+   if(!why&&load('files')!==JSON.stringify(files))why='bộ nhớ trình duyệt đầy';
+   msg.textContent=why?`Chỉ lưu tạm ${n} đến khi đóng trang (lý do: ${why}).`:'Đã lưu vào ổ D: với tên '+n}
+  catch(e){msg.textContent=`Không đọc được tệp này (lý do: ${(e&&e.name)||'không rõ'}). Hãy chép tệp về máy rồi chọn lại.`}
+  keep.disabled=false};
+ const change=()=>{if(!b.isConnected)return removeEventListener('trash',change);draw()};addEventListener('trash',change);
+ draw();if(name&&files[name])play(name);
+};
+
+function linkRow(b,label,before,use){
+ const row=document.createElement('div'),i=document.createElement('input'),x=document.createElement('button'),msg=document.createElement('div');
+ row.style.cssText='display:flex;gap:6px';i.placeholder=label;i.setAttribute('aria-label',label);x.textContent='🌐 Lấy';x.style.whiteSpace='nowrap';
+ row.append(i,x);b.insertBefore(row,before);b.insertBefore(msg,before);
+ x.onclick=async()=>{const u=i.value.trim();
+  if(!net)return msg.textContent='Wifi đang tắt.';
+  if(!/^https?:\/\//i.test(u))return msg.textContent='Hãy dán link bắt đầu bằng https://';
+  x.disabled=true;msg.textContent='Đang tải...';
+  let name='tu-web';try{name=decodeURIComponent(new URL(u).pathname.split('/').pop())||name}catch(e){}
+  let blob=null;try{const r=await fetch(u);if(r.ok)blob=await r.blob()}catch(e){}
+  x.disabled=false;use(u,name,blob,msg)};
+ i.onkeydown=e=>{if(e.key=='Enter')x.onclick()};
+}
+const photoBase=apps.photo[2];
+apps.photo[2]=(b,name)=>{photoBase(b,name);
+ const img=$('img',b),nav=img.nextElementSibling;let blobUrl;
+ linkRow(b,'Dán link ảnh (.jpg, .png)',img,(u,n,blob,msg)=>{
+  if(blob&&!blob.type.startsWith('image/'))return msg.textContent='Link này không phải ảnh. Hãy dùng link trực tiếp tới tệp ảnh.';
+  if(blobUrl)URL.revokeObjectURL(blobUrl);
+  const pick=$('input[type=file]',b);
+  if(blob){const f=new File([blob],n,{type:blob.type});Object.defineProperty(pick,'files',{value:[f],configurable:true});pick.onchange();delete pick.files;msg.textContent='Đã tải. Bấm 💾 để lưu vào ổ D:.'}
+  else{img.hidden=false;img.src=u;msg.textContent='Trang web không cho tải về, chỉ thử hiển thị. Muốn lưu, hãy tải ảnh về máy rồi chọn.'}});
+};
+const webMusicBase=music[2];
+music[2]=(b,name)=>{webMusicBase(b,name);
+ const au=$('audio',b);
+ linkRow(b,'Dán link nhạc (.mp3)',au,(u,n,blob,msg)=>{
+  if(blob&&blob.type.startsWith('text/'))return msg.textContent='Link này là trang web, không phải tệp nhạc.';
+  if(blob){const f=new File([blob],/\.\w+$/.test(n)?n:n+'.mp3',{type:blob.type});b.last=f;b.playFile(f);msg.textContent='Đã tải. Bấm 💾 để lưu vào ổ D:.'}
+  else{[...b.querySelectorAll('button')].find(x=>x.textContent=='⏹ Dừng').click();b.last=null;au.onerror=()=>msg.textContent='Không phát được link này.';au.src=u;au.play().catch(()=>{});msg.textContent='Trang web không cho tải về nên không lưu được, chỉ thử phát trực tiếp.'}});
+};
+
+apps.tools=['🧰','Tiện ích',b=>{
+ b.append('Chọn tiện ích:');
+ ['web','ai','music','photo'].filter(id=>apps[id]&&!broken(id)).forEach(id=>{const x=document.createElement('button');x.textContent=apps[id][0]+' '+apps[id][1];x.style.cssText='text-align:left;font-size:18px;padding:12px';x.onclick=()=>open(id);b.append(x)});
+}];
+
+for(const id in apps)if(id!='update')addApp(id);
+const p=document.createElement('button');p.className='power';p.textContent='⏻ Tắt máy';p.onclick=()=>{menu.style.display='none';off.style.display='grid'};menu.append(p);
+start.onclick=()=>menu.style.display=menu.style.display=='block'?'none':'block';
+desk.onpointerdown=()=>menu.style.display='none';
+const tick=()=>{const d=new Date();clock.innerHTML=d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('vi-VN')};
+tick();setInterval(tick,1000);
+unlock();
+for(const [n,f] of [['🔁 Khởi động lại',reboot],['🔒 Khóa máy',()=>{if(!lock())alert('Hãy đặt PIN trong Cài đặt, mục Bảo mật (bản 3.0).')}]]){const x=document.createElement('button');x.textContent=n;x.onclick=f;menu.append(x)}
+$('button',off).onclick=reboot;
+applyGone();
+login();
+if(load('bg'))desk.style.background=load('bg');
+addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
+</script>
+<style>
+#tom{position:fixed;inset:0;z-index:200001;display:none;flex-direction:column;align-items:center;gap:8px;padding:10px;overflow:auto;background:linear-gradient(#bfe9ff 65%,#c98d52 65%);text-align:center}
+#tom.on{display:flex}#tom [hidden]{display:none!important}#tom.sleep{background:linear-gradient(#17224a 65%,#4a3626 65%);color:#fff}
+#tom svg{width:min(340px,80vw);max-height:48vh;flex:1;min-height:180px;cursor:pointer;touch-action:manipulation}
+#tom .st{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#tom meter{width:70px}
+#tom .ac{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#tom .ac button{font-size:16px;padding:10px 14px;background:#fff;color:#12303a}
+#tom .jump{animation:tj .4s}@keyframes tj{50%{transform:translateY(-18px)}}
+#tom svg{width:min(560px,96vw);max-height:none;min-height:220px}
+#tom .ac{width:100%;justify-content:space-evenly;flex-wrap:nowrap;gap:4px}
+#tom .ac button{display:flex;flex-direction:column;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;font-size:12px;padding:0;border:3px solid #12303a;box-shadow:0 4px 0 #12303a}
+#tom .ac button i{font-style:normal;font-size:28px;line-height:1.1}
+#tom .os{align-self:flex-end;background:#12303a;color:#fff;padding:8px 12px}
+#say{background:#fff;color:#12303a;border:3px solid #12303a;border-radius:18px;padding:8px 16px;font-size:18px}
+#coin{position:fixed;z-index:200002;font-size:48px;background:none;padding:0}
+#games{width:min(420px,96vw);background:#fff;color:#12303a;border:3px solid #12303a;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px}
+#tom .tb{margin-top:auto;flex-shrink:0;width:calc(100% + 20px);margin-bottom:-10px;background:#0d2b33;color:#fff;display:flex;gap:6px;align-items:center;padding:7px 8px}
+#tom .tb button{background:#1d4651;color:#fff}#ck{margin-left:auto;font-size:12px}
+#set{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;width:min(500px,96vw);height:min(390px,calc(100% - 70px));background:#f6fbfa;color:#12303a;border-radius:10px;box-shadow:0 12px 32px #0006;display:flex;flex-direction:column;overflow:hidden;text-align:left}
+#set header{cursor:move;touch-action:none;user-select:none}#set.max{inset:0 0 48px!important;transform:none!important;width:auto;height:auto;border-radius:0}
+#set header{display:flex;gap:4px;align-items:center;padding:5px 6px 5px 12px;background:#cfe0de}#set header span{flex:1;font-weight:600}
+#kq{white-space:pre-line}#set .bd{overflow:auto;padding:8px}#set nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#set nav .on{background:#0f8b8d;color:#fff}
+#set .pn{display:flex;flex-direction:column;gap:6px}#set [hidden]{display:none}
+#chat{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;width:min(440px,96vw);height:min(360px,60%);background:#f6fbfa;color:#12303a;border-radius:10px;box-shadow:0 12px 32px #0006;display:flex;flex-direction:column;overflow:hidden;text-align:left}#chat[hidden]{display:none}
+#chat header{display:flex;padding:5px 6px 5px 12px;background:#cfe0de}#chat header span{flex:1;font-weight:600}#log{flex:1;overflow:auto;padding:8px;white-space:pre-wrap}#msg{margin:8px;width:auto}
+#rooms{flex-wrap:nowrap;width:100%;gap:4px}#rooms button{flex:1;padding:6px 1px;font-size:11px;background:#fff;color:#12303a}#rooms button.on{background:#0f8b8d;color:#fff}
+#tom .ac{justify-content:center;flex-wrap:wrap;gap:10px}
+#tvw{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;width:min(440px,96vw);background:#222;color:#fff;border-radius:12px;box-shadow:0 12px 32px #0008;padding:8px;display:flex;flex-direction:column;gap:8px}#tvw[hidden]{display:none}
+#tvw header{display:flex}#tvw header span{flex:1;text-align:left}#tvw nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#scr{height:190px;overflow:auto;background:#4fc3f7;color:#12303a;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:18px;padding:8px}#scr button{font-size:20px}
+.run{font-size:56px;animation:chay 2s ease-in-out infinite alternate}@keyframes chay{from{transform:translateX(-110px)}to{transform:translateX(110px)}}
+@media(max-width:500px){#tom meter{width:46px}#tom .st{gap:5px}}#rooms{max-width:620px;flex-shrink:0}#tom .ac{flex-shrink:0}#tom svg{min-height:120px}
+#lock{position:fixed;inset:0;z-index:200005;background:#07181d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#lock[hidden]{display:none}#lock input{width:160px}#old[hidden]{display:none}
+#tom #buy button,#tom #fr button{width:auto;height:auto;border-radius:12px;padding:8px 12px;box-shadow:none}#fr{background:#fff;color:#12303a;border-radius:12px;padding:6px}
+</style>
+<section id="tom" class="on"><b><span id="tn">Bé Cute Hột Me</span>, phiên bản <span id="tv">1.0</span> · <span id="tc"></span> xu</b>
+<div class="st">🍚 <meter id="m0" max="100" low="30"></meter> 😊 <meter id="m1" max="100" low="30"></meter> ⚡ <meter id="m2" max="100" low="30"></meter> 🛁 <meter id="m3" max="100" low="30"></meter></div>
+<div id="say" aria-live="polite">Chạm vào mình đi!</div>
+<svg viewBox="0 0 300 300" role="img" aria-label="Bé Cute Hột Me">
+<g stroke="#12303a" stroke-width="4">
+<g data-r="sh"><rect x="0" y="175" width="300" height="100" rx="30" fill="#e07a5f"/><rect x="-25" y="215" width="55" height="70" rx="18" fill="#c75d43"/><rect x="270" y="215" width="55" height="70" rx="18" fill="#c75d43"/><rect x="-45" y="55" width="100" height="70" rx="6" fill="#222"/><rect id="mh" x="-37" y="63" width="84" height="54" stroke="none" fill="#555"/><path d="M5 125V145M-20 145H30" fill="none"/></g>
+<g data-r="ngu"><rect x="-10" y="200" width="320" height="90" rx="12" fill="#9b6a43"/><rect x="0" y="180" width="110" height="55" rx="26" fill="#fff"/></g>
+<g data-r="tam"><path d="M-10 40H40V65" fill="none"/><circle cx="40" cy="75" r="14" fill="#cfd8dc"/></g>
+<g data-r="choi"><path d="M250 285L285 130L320 285" fill="none"/><path d="M285 150L330 285" stroke="#e67e22" stroke-width="14"/></g></g>
+<g id="cute">
+<g stroke="#000" stroke-width="5" stroke-linejoin="round">
+<rect x="88" y="258" width="124" height="26" fill="#000"/>
+<circle cx="150" cy="166" r="111" fill="#f00"/>
+<path stroke="none" fill="#fff200" d="M150 118L165 160H205L172 185L185 226L150 200L115 226L128 185L95 160H135Z"/>
+<g id="eo" fill="#fff"><ellipse cx="108" cy="171" rx="21" ry="36"/><ellipse cx="195" cy="167" rx="22" ry="36"/></g>
+<path id="ec" fill="none" d="M87 172q21 16 42 0M173 168q22 16 44 0" style="display:none"/>
+<path fill="#fff200" d="M32 87L150 9L250 74Q270 90 262 88Z"/>
+<rect id="bar2" x="20" y="130" width="262" height="80" fill="#663c3c" stroke="#3d3d00" style="display:none"/>
+</g>
+<g id="gl" style="display:none" fill="#111" stroke="#000" stroke-width="6"><rect x="78" y="148" width="62" height="42" rx="14"/><rect x="164" y="144" width="62" height="42" rx="14"/><path d="M140 164L164 162"/></g>
+<text id="sym" x="232" y="160" font-size="100" font-weight="bold" font-family="sans-serif"></text>
+</g>
+<g stroke="#12303a" stroke-width="4">
+<g id="chan" style="display:none"><path d="M10 215Q150 180 290 215V292H10Z" fill="#5b8def"/><path d="M10 232Q150 200 290 232" fill="none" stroke="#fff"/></g>
+<g data-r="an"><rect x="262" y="70" width="65" height="190" rx="8" fill="#e8f0f2"/><path d="M262 140H327M272 100V125M272 155V190" fill="none"/><rect x="10" y="262" width="280" height="18" fill="#a9713f"/><path d="M25 232H95Q88 262 60 262T25 232Z" fill="#fff"/><path d="M35 232q10-22 20 0t30 0" fill="#f4c542"/></g>
+<g data-r="tam"><path d="M15 222H285Q278 295 230 295H70Q22 295 15 222Z" fill="#fff"/><g fill="#e3f6ff"><circle cx="45" cy="218" r="18"/><circle cx="85" cy="208" r="24"/><circle cx="225" cy="210" r="22"/><circle cx="262" cy="220" r="16"/></g></g>
+<g data-r="choi"><circle id="ball" cx="35" cy="260" r="27" fill="#2ecc71" style="cursor:pointer"/></g></g>
+</svg>
+
+<div id="games" hidden><b>Chọn trò chơi</b><div class="ac"><button data-a="earn"><i>🪙</i>Bắt xu</button><button data-g="rps"><i>✊</i>Oẳn tù tì</button><button data-g="guess"><i>🎲</i>Đoán số</button><button data-g="even" data-v2><i>🎯</i>Chẵn lẻ</button><button data-g="close"><i>✖</i>Đóng</button></div><div id="pick" class="ac"></div></div>
+<div id="rooms" class="st" data-v3><button data-p="sh" data-v53>🛋️ Sinh hoạt</button><button data-p="ngu">🛏️ Phòng ngủ</button><button data-p="an">🍽️ Chỗ ăn</button><button data-p="tam">🚿 Nhà tắm</button><button data-p="choi">🎡 Khu vui chơi</button></div>
+<div id="fr" class="ac" hidden></div>
+<div id="buy" class="ac" hidden></div>
+<div id="shop" class="ac" hidden><button data-f="Phở" data-v2><i>🍲</i>10 xu</button><button data-f="Kem" data-v2><i>🍦</i>5 xu</button><button data-f="Trà sữa" data-v31><i>🧋</i>5 xu</button><button data-f="Mì"><i>🍜</i>Mì 5 xu</button><button data-f="Bánh mì"><i>🥖</i>5 xu</button></div>
+<div class="ac"><button data-a="tl" data-v44><i>🧊</i>Tủ lạnh</button><button data-a="eat"><i>🛒</i>Đồ ăn</button><button data-a="play"><i>⚽</i>Chơi</button><button data-a="bath"><i>🛁</i>Tắm</button><button data-a="nap"><i>🌙</i>Ngủ</button><button data-a="glass" data-v2><i>🕶️</i>Kính</button><button data-a="gift" data-v31><i>🎁</i>Quà</button><button id="cb" data-v35><i>💬</i>Chat</button><button data-a="tv" data-v53><i>📺</i>TV</button><button data-a="vv" data-v45><i>🤚</i>Vuốt ve</button><button data-a="talk"><i>🎤</i>Nói</button></div>
+<div id="set" hidden><header><span>⚙️ Cài đặt</span><button class="x" aria-label="Thu nhỏ">—</button><button id="mx" aria-label="Phóng to">□</button><button id="cl" aria-label="Đóng">✕</button></header>
+<div class="bd"><nav><button data-t="0">🖼️ Hình nền</button><button data-t="1">🔄 Cập nhật</button><button data-t="2">🐣 Thú cưng</button><button data-t="3">ℹ️ Giới thiệu</button><button data-t="4">♻️ Đặt lại</button><button data-t="5" data-v42>🛡️ Bảo mật</button><button data-t="6" data-v43>📋 Nhiệm vụ</button></nav>
+<div class="pn">Chọn hình nền:<button data-bg="">Mặc định</button><button data-bg="#f6a25a,#b5487a">Hoàng hôn</button><button data-bg="#0b1440,#3b4a8c">Đêm sao</button><button data-bg="#8fd0a0,#1f5c3f">Rừng thông</button><label>Màu tự chọn <input type="color" id="bgc" value="#bfe9ff"></label><b>Ảnh từ máy</b><input type="file" id="img" accept="image/*"></div>
+<div class="pn" hidden><button id="chk">🔍 Kiểm tra cập nhật</button><p id="kq" aria-live="polite"></p><select id="ver" aria-label="Chọn bản cập nhật" hidden></select><button class="up" hidden>🔄 Cập nhật</button></div>
+<div class="pn" hidden><label>Tên thú cưng <input id="nm" maxlength="20"></label><button id="snd"></button></div>
+<div class="pn" hidden><p id="about"></p></div>
+<div class="pn" hidden><p>Xóa xu, chỉ số và phiên bản của thú cưng.</p><button id="rs">🗑️ Chơi lại từ đầu</button></div>
+<div class="pn" hidden><p id="ps"></p><input type="password" id="old" inputmode="numeric" maxlength="4" placeholder="Mã PIN hiện tại" aria-label="Mã PIN hiện tại"><input type="password" id="new" inputmode="numeric" maxlength="4" placeholder="Mã PIN mới (4 số)" aria-label="Mã PIN mới"><button id="sp">💾 Lưu mã PIN</button><button id="dp">🔓 Xóa mã PIN</button><button id="lk">🔒 Khóa ngay</button><p id="pm" aria-live="polite"></p></div>
+<div class="pn" hidden><p id="nv" style="white-space:pre-line"></p><button id="nt">🎁 Nhận 10 xu</button></div>
+</div></div>
+<div id="chat" hidden><header><span>💬 Trò chuyện với bé</span><button id="cx" aria-label="Đóng">✕</button></header><div id="log" aria-live="polite"></div><input id="msg" aria-label="Tin nhắn" placeholder="Nhắn cho bé rồi nhấn Enter"></div>
+<div id="tvw" hidden><header><span>📺 TV của bé</span><button id="tx" aria-label="Tắt TV">✕</button></header><div id="scr" aria-live="polite"></div><nav><button data-c="0">🐰 Hoạt hình</button><button data-c="1">🎵 Ca nhạc</button><button data-c="2">➕ Học toán</button><button data-c="3">⛅ Thời tiết</button><button data-c="4">🍳 Nấu ăn</button></nav></div>
+<div id="lock" hidden><h2>🔒 Bé đang được khóa</h2><input type="password" id="lp" inputmode="numeric" maxlength="4" aria-label="Nhập mã PIN" placeholder="Mã PIN"><button id="ul">Mở khóa</button><p id="lm" aria-live="polite"></p><button id="lo">💻 Hệ điều hành</button></div>
+<footer class="tb"><button id="st">⚙️ Cài đặt</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
+</section>
+<script>
+(()=>{
+const V=v=>v==4.1?'4.1':v==4?'4.0':v==3.532?'3.5.32':v==3.512?'3.5.12':v==3.32?'3.32':v.toFixed(1);
+const box=document.getElementById('tom'),q=s=>box.querySelector(s);
+let p={s:[80,80,80,80],c:20,z:false};
+const read=()=>{try{p=JSON.parse(localStorage.getItem('tom'))||p}catch(e){}};read();
+const clamp=v=>Math.max(0,Math.min(100,v));
+function draw(){p.s.forEach((v,i)=>q('#m'+i).value=v);q('#tc').textContent=p.c;const v2=p.v>=2,v3=p.v>=3;q('#tv').textContent=V(p.v||1)+'';const u=q('.up');if(p.v>=5.1)u.hidden=true;box.querySelectorAll('[data-v45]').forEach(e=>e.hidden=!(p.v>=4.5));box.querySelectorAll('[data-v44]').forEach(e=>e.hidden=!(p.v>=4.4));box.querySelectorAll('[data-v43]').forEach(e=>e.hidden=!(p.v>=4.3));box.querySelectorAll('[data-v42]').forEach(e=>e.hidden=!(p.v>=4.2));box.querySelectorAll('[data-v53]').forEach(e=>e.hidden=!(p.v>=3.532));box.querySelectorAll('[data-v35]').forEach(e=>e.hidden=!(p.v>=3.512));box.querySelectorAll('[data-v31]').forEach(e=>e.hidden=!(p.v>=3.1));
+const r=v3?(p.r||'ngu'):'';box.querySelectorAll('[data-r]').forEach(e=>e.style.display=e.dataset.r==r?'':'none');q('#chan').style.display=r=='ngu'&&p.z?'':'none';q('#rooms').hidden=!v3;box.querySelectorAll('[data-v2]').forEach(e=>e.hidden=!v2);q('#gl').style.display=v2&&p.g?'':'none';box.classList.toggle('sleep',p.z);q('#eo').style.display=p.z?'none':'';q('#ec').style.display=p.z?'':'none';if(window.tomLook)window.tomLook();try{localStorage.setItem('tom',JSON.stringify(p))}catch(e){}}
+let t,hits=0,last=0;
+function face(sym,text,open,angry){clearTimeout(t);q('#sym').textContent=sym;q('#sym').setAttribute('fill',angry?'#f00':'#000');q('#bar2').style.display=angry?'':'none';q('#say').textContent=text;
+const s=q('svg');s.classList.remove('jump');void s.offsetWidth;s.classList.add('jump');
+t=setTimeout(()=>{q('#sym').textContent='';q('#bar2').style.display='none';},1600)}
+const add=(i,n)=>p.s[i]=clamp(p.s[i]+n);
+q('svg').onclick=()=>{if(p.z)return face('z','Suỵt, mình đang ngủ...');const n=Date.now();hits=n-last<900?hits+1:1;last=n;
+if(hits>=4){add(1,-8);face('#','Đừng chọc nữa!',true,true)}else{add(1,3);face('?','Hả? Gì vậy?',true)}draw()};
+let rec;
+async function talk(){if(rec&&rec.state=='recording')return rec.stop();
+try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(st);
+rec.ondataavailable=e=>parts.push(e.data);
+rec.onstop=()=>{st.getTracks().forEach(x=>x.stop());const a=new Audio(URL.createObjectURL(new Blob(parts,{type:rec.mimeType})));a.preservesPitch=false;a.playbackRate=1.6;a.play().catch(()=>{});add(1,5);face('♪','Mình nhại nè!',true);draw()};
+rec.start();face('🎤','Đang nghe... bấm lại để mình nhại.');setTimeout(()=>{if(rec.state=='recording')rec.stop()},5000)}
+catch(e){face('?','Chưa dùng được micro. Hãy cho phép micro hoặc mở file bằng Chrome.')}}
+const act={
+vv(){add(1,8);face('♥','Thích quá, vuốt nữa đi!')},
+tl(){q('#shop').hidden=true;q('#games').hidden=true;q('#fr').hidden=!q('#fr').hidden;fridge()},
+eat(){q('#fr').hidden=true;q('#games').hidden=true;q('#shop').hidden=!q('#shop').hidden},
+earn(){if(q('#coin'))return;q('#games').hidden=true;let got=0;const c=document.createElement('button');c.id='coin';c.textContent='🪙';c.setAttribute('aria-label','Bắt xu');
+const move=()=>{c.style.left=10+Math.random()*70+'%';c.style.top=20+Math.random()*50+'%'};
+c.onclick=()=>{got++;p.c++;draw();move();q('#say').textContent='Bắt được '+got+' xu!'};
+box.append(c);move();face('!','Bắt đồng xu trong 10 giây!');const m=setInterval(move,900);
+setTimeout(()=>{clearInterval(m);c.remove();face('🪙','Bạn kiếm được '+got+' xu.')},10000)},
+play(){q('#games').hidden=!q('#games').hidden;q('#pick').innerHTML='';q('#shop').hidden=true},
+bath(){mark('tam');add(3,40);face('💧','Sạch bong!')}};
+box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;
+if(a=='tv'&&p.v>=4){q('#tvw').hidden=false;show(0)}else if(a=='tv'){const on=q('#mh').getAttribute('fill')=='#555';q('#mh').setAttribute('fill',on?'#4fc3f7':'#555');if(on){add(1,10);face('📺','Phim hoạt hình hay quá!')}else face('!','Tắt TV rồi.')}else if(a=='gift'){const day=new Date().toDateString();if(p.q==day)face('?','Hôm nay nhận quà rồi, mai quay lại nhé.');else{p.q=day;p.c+=10;face('🎁','Quà hôm nay: 10 xu!')}}else if(a=='glass'){p.g=!p.g;face('!',p.g?'Ngầu chưa!':'Cất kính rồi.')}else if(a=='nap'){p.z=!p.z;face(p.z?'z':'!',p.z?'Chúc ngủ ngon.':'Mình dậy rồi!')}else if(p.z)face('z','Đánh thức mình dậy đã.');else if(a=='talk')return talk();else act[a]();draw()});
+box.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(p.z)return face('z','Đánh thức mình dậy đã.');const f=b.dataset.f,gia=f=='Phở'?10:5;if(p.c<gia)return face('?','Không đủ '+gia+' xu, bấm Chơi để kiếm thêm nhé.');p.c-=gia;mark('an');const no={'Phở':60,'Mì':30,'Bánh mì':25,'Kem':10,'Trà sữa':10}[f],du=Math.round(p.s[0]+no-100);add(0,no);if(p.v>=4.4&&du>0){(p.tl=p.tl||[]).push({f,n:Math.min(du,no)});setTimeout(()=>{q('#say').textContent='Ăn không hết, mình cất '+f+' vào tủ lạnh rồi.';fridge()})}if(f=='Kem'||f=='Trà sữa')add(1,20);face(b.querySelector('i').textContent,b.dataset.f+' ngon quá!');q('#shop').hidden=true;draw()});
+const today=()=>{const n=new Date().toDateString();if(!p.d||p.d.day!==n)p.d={day:n};return p.d};
+function mark(k){today()[k]=true}
+function quest(){const d=today(),o=k=>d[k]?'✅ ':'⬜ ';q('#nv').textContent=o('an')+'Cho bé ăn một món\n'+o('tam')+'Tắm cho bé\n'+o('choi')+'Chơi một ván với bé'+(d.got?'\nHôm nay đã nhận thưởng.':'');q('#nt').disabled=!!d.got||!(d.an&&d.tam&&d.choi)}
+function fridge(){const box2=q('#fr');box2.textContent='';const l=p.tl||[];if(!l.length){box2.textContent='Tủ lạnh đang trống.';return}
+l.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.f+' (còn '+Math.ceil(m.n)+')';b.onclick=()=>{if(p.z)return face('z','Đánh thức mình dậy đã.');const an=Math.min(m.n,100-p.s[0]);if(an<1)return face('!','Mình no quá, để sau nhé.');add(0,an);m.n-=an;if(m.n<1)l.splice(i,1);mark('an');face('🍽️','Ăn '+m.f+' trong tủ lạnh, ngon!');draw();fridge()};box2.append(b)})}
+const tired=()=>p.z?(face('z','Đánh thức mình dậy đã.'),true):p.s[2]<10?(face('z','Mình mệt, cho mình ngủ đã.'),true):false;
+function end(win,text){mark('choi');if(win)p.c+=3;add(1,15);add(2,-3);add(3,-3);face(win?'!':'?',text+(win?' Bạn được 3 xu.':''));draw()}
+function options(list,fn){q('#pick').innerHTML='';list.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(!tired())fn(i)};q('#pick').append(b)})}
+box.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;
+if(g=='close'){q('#games').hidden=true;return}
+if(g=='rps'){const h=['✊','✋','✌️'];face('?','Bạn ra gì?');options(h,i=>{const m=Math.random()*3|0,r=(i-m+3)%3;end(r==1,'Mình ra '+h[m]+'. '+['Hòa!','Bạn thắng!','Mình thắng!'][r])})}
+else if(g=='even'){face('?','Xúc xắc ra chẵn hay lẻ?');options(['Chẵn','Lẻ'],i=>{const m=1+(Math.random()*6|0);end(m%2==i,'Xúc xắc ra '+m+'.')})}
+else{face('?','Mình đang nghĩ một số từ 1 đến 3.');options(['1','2','3'],i=>{const m=Math.random()*3|0;end(i==m,'Số của mình là '+(m+1)+'.')})}});
+setInterval(()=>{add(0,-1);add(1,-1);add(2,p.z?10:-.3);add(3,-1);draw()},8000);
+const sw=document.createElement('button');sw.textContent='🐣 Thú cưng';
+sw.onclick=()=>{const on=box.classList.toggle('on');document.getElementById('menu').style.display='none';if(on){read();draw()}else if(rec&&rec.state=='recording')rec.stop()};
+q('.os').onclick=sw.onclick;
+const set=q('#set'),look=()=>{q('#tn').textContent=p.n||'Bé Cute Hột Me';const tidy=p.v>=3.32,cur=p.r||'ngu',phong=(p.v>=3.532?{sh:['tv','talk','cb','gift','vv'],ngu:['nap','glass','vv'],an:['eat','tl'],tam:['bath'],choi:['play']}:{ngu:['nap','talk','glass','gift','cb'],an:['eat'],tam:['bath'],choi:['play']})[cur]||[];
+box.querySelectorAll('[data-a],#cb').forEach(b=>{if(b.id=='coin'||b.closest('#games'))return;const k=b.dataset.a||'cb',khoa=(b.hasAttribute('data-v2')&&!(p.v>=2))||(b.hasAttribute('data-v31')&&!(p.v>=3.1))||(b.hasAttribute('data-v35')&&!(p.v>=3.512));b.hidden=khoa||(tidy&&!phong.includes(k))});
+box.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',p.v>=3&&b.dataset.p==cur));
+const g=p.bg||'';box.style.background=p.z||!g?'':g.startsWith('data:')?'url("'+g+'") center / cover':g.includes(',')?'linear-gradient('+g+')':'linear-gradient('+g+' 65%,#c98d52 65%)';q('#snd').textContent=p.m?'🔇 Âm thanh: tắt':'🔊 Âm thanh: bật'};
+q('#st').onclick=()=>{set.hidden=!set.hidden;q('#nm').value=p.n||'';q('#bgc').value=p.bg||'#bfe9ff'};
+const tab=n=>{box.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==n));box.querySelectorAll('#set .pn').forEach((e,i)=>e.hidden=i!=n);q('#about').textContent=(p.n||'Bé Cute Hột Me')+', thú cưng ảo đi cùng VịnhOS. Phiên bản '+V(p.v||1)+'.'};
+box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab(0);
+q('#cl').onclick=q('#set .x').onclick=()=>set.hidden=true;q('#mx').onclick=()=>set.classList.toggle('max');
+const hd=q('#set header');hd.onpointerdown=e=>{if(e.target.closest('button')||set.classList.contains('max'))return;const r=set.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top;
+set.style.transform='none';set.style.bottom='auto';set.style.height=r.height+'px';
+const move=ev=>{set.style.left=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-ox))+'px';set.style.top=Math.max(0,Math.min(innerHeight-48-r.height,ev.clientY-oy))+'px'};
+move(e);hd.setPointerCapture(e.pointerId);hd.onpointermove=move;hd.onpointerup=hd.onpointercancel=()=>hd.onpointermove=null};
+box.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{p.bg=b.dataset.bg;draw()});
+q('#img').onchange=e=>{const file=e.target.files[0];if(!file)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1000/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);p.bg=c.toDataURL('image/jpeg',.7);draw();URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(file)};
+q('#nm').oninput=e=>{p.n=e.target.value;draw()};q('#bgc').oninput=e=>{p.bg=e.target.value;draw()};
+q('#snd').onclick=()=>{p.m=!p.m;draw()};
+q('#chk').onclick=()=>{const b=q('#chk'),k=q('#kq');q('#ver').hidden=true;b.disabled=true;k.textContent='Đang kiểm tra...';q('.up').hidden=true;
+setTimeout(()=>{b.disabled=false;const v=p.v||1;const ds=[[2,'2.0: phở, kem, trò Chẵn lẻ, kính râm'],[3,'3.0: bốn phòng, nhấc bổng và vuốt ve'],[3.1,'3.1: quà mỗi ngày, trà sữa, kỳ cọ'],[3.32,'3.32: nút gọn theo từng phòng'],[3.512,'3.5.12: bé biết trò chuyện'],[3.532,'3.5.32: phòng sinh hoạt, xếp lại nút'],[4,'4.0: chương trình TV bấm xem được'],[4.1,'4.1: giao diện gọn gàng'],[4.2,'4.2: mục Bảo mật trong Cài đặt'],[4.3,'4.3: nhiệm vụ mỗi ngày'],[4.4,'4.4: tủ lạnh cất đồ ăn thừa'],[4.5,'4.5: nút Vuốt ve'],[5.1,'5.1: mua đồ ăn rồi chọn ăn luôn hoặc cất tủ']].filter(x=>x[0]>v);
+if(!ds.length)k.textContent='Bạn đang dùng bản mới nhất (5.1).';else{k.textContent='Đang dùng '+V(v)+'. Có '+ds.length+' bản chưa cài:\n'+ds.map(x=>'• Bản '+x[1]).join('\n');const sel=q('#ver');sel.textContent='';ds.forEach(x=>sel.add(new Option('Lên bản '+V(x[0]),x[0])));sel.value=ds[ds.length-1][0];sel.hidden=false;q('.up').textContent='🔄 Cập nhật';q('.up').hidden=false}},1500)};
+let sure=false;q('#rs').onclick=()=>{const b=q('#rs');if(p.pin&&prompt('Nhập mã PIN để chơi lại')!==p.pin)return;if(!sure){sure=true;b.textContent='Bấm lần nữa để xóa';setTimeout(()=>{sure=false;b.textContent='🗑️ Chơi lại từ đầu'},3000);return}
+p={s:[80,80,80,80],c:20,z:false};sure=false;b.textContent='🗑️ Chơi lại từ đầu';set.hidden=true;draw()};
+let ac;box.addEventListener('click',e=>{if(p.m||!e.target.closest('button,svg'))return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(x){}});
+window.tomLook=look;look();
+const buy=q('#buy');
+box.querySelectorAll('[data-f]').forEach(b=>{const eatNow=b.onclick;b.onclick=()=>{if(!(p.v>=5.1))return eatNow();if(p.z)return face('z','Đánh thức mình dậy đã.');const f=b.dataset.f,gia=f=='Phở'?10:5;if(p.c<gia)return face('?','Không đủ '+gia+' xu, bấm Chơi để kiếm thêm nhé.');
+q('#shop').hidden=true;buy.textContent='';buy.hidden=false;
+const add1=(text,fn)=>{const k=document.createElement('button');k.textContent=text;k.onclick=()=>{buy.hidden=true;fn()};buy.append(k)};
+add1('🍽️ Ăn luôn '+f,()=>{eatNow();draw()});
+add1('🧊 Cất tủ lạnh',()=>{if(p.c<gia)return;p.c-=gia;(p.tl=p.tl||[]).push({f,n:{'Phở':60,'Mì':30,'Bánh mì':25,'Kem':10,'Trà sữa':10}[f]});face('🧊','Đã cất '+f+' vào tủ lạnh.');draw();fridge()});
+add1('✖ Thôi',()=>{})}});
+box.querySelectorAll('[data-p],[data-a]').forEach(b=>b.addEventListener('click',()=>buy.hidden=true));
+q('[data-t="6"]').addEventListener('click',()=>quest());
+q('#nt').onclick=()=>{const d=today();if(d.got||!(d.an&&d.tam&&d.choi))return;d.got=true;p.c+=10;draw();quest()};
+const lockNow=()=>{if(!p.pin)return false;set.hidden=true;q('#chat').hidden=true;q('#tvw').hidden=true;q('#lock').hidden=false;q('#lp').value='';q('#lm').textContent='';return true};
+const note=()=>{q('#ps').textContent=p.pin?'Đang bật mã PIN. Bé sẽ khóa mỗi khi mở file.':'Chưa đặt mã PIN.';q('#old').hidden=!p.pin;q('#dp').hidden=!p.pin;q('#old').value=q('#new').value=''};
+const okOld=()=>{if(p.pin&&q('#old').value!==p.pin){q('#pm').textContent='Mã PIN hiện tại chưa đúng.';return false}return true};
+q('[data-t="5"]').addEventListener('click',()=>{q('#pm').textContent='';note()});
+q('#sp').onclick=()=>{if(!okOld())return;if(!/^\d{4}$/.test(q('#new').value)){q('#pm').textContent='Mã PIN cần đúng 4 chữ số.';return}p.pin=q('#new').value;draw();note();q('#pm').textContent='Đã lưu mã PIN.'};
+q('#dp').onclick=()=>{if(!okOld())return;delete p.pin;draw();note();q('#pm').textContent='Đã xóa mã PIN.'};
+q('#lk').onclick=()=>{if(!lockNow())q('#pm').textContent='Hãy đặt mã PIN trước.'};
+const unlock2=()=>{if(q('#lp').value===p.pin)q('#lock').hidden=true;else{q('#lp').value='';q('#lm').textContent='Sai mã PIN.'}};
+q('#ul').onclick=unlock2;q('#lp').onkeydown=e=>{if(e.key=='Enter')unlock2()};q('#lo').onclick=sw.onclick;lockNow();
+const scr=q('#scr');let ch;
+const el=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;scr.append(e);return e};
+const beep=hz=>{if(p.m)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.3)}catch(e){}};
+function show(n){ch=n;scr.textContent='';q('#mh').setAttribute('fill','#4fc3f7');add(1,3);
+if(n==0){const c=el('div','🐰');c.className='run';const t=el('div','Thỏ Bông đi tìm cà rốt.');let i=0;el('button','Xem tiếp ▶',()=>{const d=[['🐰🌳','Thỏ tìm sau gốc cây, chỉ thấy lá.'],['🐰🐢','Bạn Rùa chỉ đường ra vườn.'],['🐰🥕','Tìm thấy rồi! Thỏ chia cho Rùa một nửa.']][i++%3];c.textContent=d[0];t.textContent=d[1]})}
+else if(n==1){el('div','Bấm nốt để hát cùng bé');const row=el('div','');[['Đô',262],['Rê',294],['Mi',330],['Fa',349],['Son',392],['La',440],['Si',494]].forEach(([k,hz])=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>beep(hz);row.append(b)})}
+else if(n==2){const a=1+(Math.random()*9|0),b=1+(Math.random()*9|0);el('div',a+' + '+b+' = ?');const row=el('div','');[a+b,a+b+1,a+b-1].sort(()=>Math.random()-.5).forEach(x=>{const k=document.createElement('button');k.textContent=x;k.onclick=()=>{if(x==a+b){p.c++;draw();show(2)}else k.disabled=true};row.append(k,' ')});el('small','Đúng được 1 xu. Bạn có '+p.c+' xu.')}
+else if(n==3){el('div','Dự báo ở Làng Cute (tưởng tượng)');const w=el('div','☀️ Nắng đẹp, hợp đi chơi.');el('button','Ngày tiếp theo',()=>w.textContent=['🌧️ Mưa rào, nhớ mang ô.','🌬️ Gió mát, thả diều thôi.','☁️ Nhiều mây, ngủ rất ngon.','☀️ Nắng đẹp, hợp đi chơi.'][Math.random()*4|0])}
+else{const d=[['🍜','Mì: đun sôi nước, cho mì vào, thêm rau.'],['🥪','Bánh mì: kẹp trứng và dưa leo.'],['🧋','Trà sữa: pha trà, thêm sữa và đá.']];let i=0;const h=el('div',d[0][0]),t=el('div',d[0][1]);h.style.fontSize='56px';el('button','Món khác',()=>{const x=d[++i%3];h.textContent=x[0];t.textContent=x[1]})}}
+box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>show(+b.dataset.c));
+const off=()=>{q('#tvw').hidden=true;q('#mh').setAttribute('fill','#555')};q('#tx').onclick=off;
+box.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',off));
+const log=q('#log'),line=t=>{log.textContent+=t+'\n';log.scrollTop=log.scrollHeight},pick=a=>a[Math.random()*a.length|0];
+const press=s=>{const b=q(s);if(b)b.click()};
+function reply(raw){const t=raw.toLowerCase().trim(),has=(...w)=>w.some(x=>t.includes(x));let m;p.learn=p.learn||{};
+if(has('tự tử','tự làm đau','muốn chết'))return 'Mình lo cho bạn lắm. Hãy nói ngay với người lớn bạn tin tưởng, hoặc gọi 111 (trẻ em) hay 115 (cấp cứu) nhé.';
+if(m=raw.match(/^dạy:\s*(.+?)\s*=\s*(.+)$/i)){p.learn[m[1].toLowerCase()]=m[2];return 'Mình học được rồi!'}
+if(Object.hasOwn(p.learn,t))return p.learn[t];
+if(m=raw.match(/(?:mình|tớ|tôi) tên là\s+(.+)/i)){p.u=m[1].slice(0,20);return 'Chào '+p.u+', mình nhớ tên bạn rồi!'}
+if(has('tên mình','tên tớ','tên tôi'))return p.u?'Bạn là '+p.u+'!':'Bạn chưa nói. Hãy nhắn: mình tên là ...';
+if(p.z&&!has('dậy'))return 'Khò khò... (nhắn "dậy đi" để đánh thức mình)';
+if(p.z){press('[data-a=nap]');return 'Oáp, mình dậy rồi!'}
+if(has('đi ngủ','ngủ đi')){press('[data-a=nap]');return 'Chúc ngủ ngon.'}
+if(has('đi tắm','tắm đi')){press('[data-a=bath]');return 'Tắm thôi!'}
+if(has('bánh mì')&&has('ăn')){press('[data-f="Bánh mì"]');return 'Bánh mì nha! (cần 5 xu)'}
+if(has('ăn mì')){press('[data-f="Mì"]');return 'Mì nha! (cần 5 xu)'}
+if(has('chơi')){press('[data-a=play]');return 'Chọn trò đi!'}
+if(has('khỏe','thế nào','sao rồi')){const w=['đói','buồn','mệt','bẩn'].filter((x,i)=>p.s[i]<35);return w.length?'Mình hơi '+w.join(', ')+'.':'Mình khỏe và vui lắm!'}
+if(has('mấy giờ'))return new Date().toLocaleTimeString('vi-VN');
+if(has('thứ mấy','ngày mấy'))return new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
+if(has('xu'))return 'Mình đang có '+p.c+' xu.';
+if(/^[\d+\-*/(). ]+$/.test(t)){try{return 'Bằng '+Function('return '+t)()}catch(e){return 'Phép tính chưa đúng.'}}
+if(has('cười','đùa'))return pick(['Con gì đập thì sống, không đập thì chết? Con tim!','Vì sao mình đội nón lá? Vì đội nồi thì nặng quá!']);
+if(has('kể chuyện'))return pick(['Có chiếc bánh mì nhỏ sợ bị ăn, nên đội nón lá giả làm cây nấm. Nó trốn giỏi đến mức quên mất mình là bánh.','Một quả bóng muốn lên mặt trăng. Nó nảy mãi, cuối cùng rơi vào bát mì và thấy ở đó cũng vui.']);
+if(has('buồn'))return 'Ôm bạn một cái. Kể mình nghe đi, và nói với người thân nữa nhé.';
+if(has('yêu','thích bạn','thương'))return 'Mình cũng quý bạn!';
+if(has('chào','hello','hi '))return 'Chào '+(p.u||'bạn')+'! Hôm nay thế nào?';
+if(has('bạn là ai','tên gì'))return 'Mình là '+(p.n||'Bé Cute Hột Me')+'.';
+return 'Câu này mình chưa biết. Bạn dạy mình bằng cách nhắn: dạy: câu hỏi = câu trả lời'}
+q('#cb').onclick=()=>{q('#chat').hidden=false;if(!log.textContent)line('🐣 Mình biết nói chuyện rồi! Thử: bạn khỏe không, kể chuyện, ăn mì, đi ngủ, dạy: câu hỏi = câu trả lời');q('#msg').focus()};
+q('#cx').onclick=()=>q('#chat').hidden=true;
+q('#msg').onkeydown=e=>{const t=e.target.value.trim();if(e.key!='Enter'||e.isComposing||!t)return;e.target.value='';line('🧑 '+t);const r=reply(t);line('🐣 '+r);face('💬',r);draw()};
+const sv=q('svg'),cute=q('#cute'),tap=sv.onclick;let d=null,moved=false,rub=0,px=0;
+const pt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(sv.getScreenCTM().inverse());
+const stroke=x=>{rub+=Math.abs(x-px);px=x;if(rub>260){rub=0;moved=true;if(p.v>=3.1&&p.r=='tam'){add(3,10);face('🫧','Kỳ cọ sạch quá!')}else{add(1,6);face('♥','Thích quá, vuốt nữa đi!')}draw()}};
+sv.onpointerdown=e=>{moved=false;rub=0;if(!(p.v>=3)||e.target.id=='ball')return;const a=pt(e);px=a.x;d={x:a.x,y:a.y,head:a.y<130||(p.v>=3.1&&p.r=='tam')};sv.setPointerCapture(e.pointerId)};
+sv.onpointermove=e=>{if(!(p.v>=3))return;const a=pt(e);if(!d){if(e.pointerType=='mouse'&&a.y<130&&a.x>40&&a.x<260&&!p.z)stroke(a.x);return}
+if(d.head)return stroke(a.x);const dx=a.x-d.x,dy=a.y-d.y;if(!moved&&Math.hypot(dx,dy)<8)return;if(!moved){moved=true;sv.classList.add('hold');p.z=false;draw();face('!','Ối, mình bay rồi!')}cute.style.transform='translate('+dx+'px,'+dy+'px)'};
+sv.onpointerup=sv.onpointercancel=()=>{if(sv.classList.contains('hold'))face('?','Hạ cánh an toàn.');d=null;sv.classList.remove('hold');cute.style.transform=''};
+sv.onclick=e=>{if(moved){moved=false;return}if(e.target.id=='ball'){if(tired())return;add(1,10);add(2,-1);face('⚽','Sút! Vui quá!');draw();return}tap(e)};
+const go=r=>{if(!(p.v>=3))return;if(p.z&&r!='ngu')return face('z','Mình đang ngủ, đánh thức mình rồi mới đổi phòng nhé.');if(p.r!=r){q('#fr').hidden=true;q('#shop').hidden=true;q('#games').hidden=true}p.r=r;draw()};
+box.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
+box.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-f]');if(!b)return;const r=b.dataset.f?'an':{tv:'sh',tl:'an',eat:'an',bath:'tam',nap:'ngu',play:'choi'}[b.dataset.a];if(r&&!(p.v>=3.532&&['talk','gift'].includes(b.dataset.a)))go(r)});
+const gio=()=>q('#ck').textContent=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});gio();setInterval(gio,1000);
+q('.up').onclick=()=>{const u=q('.up');u.disabled=true;let n=0;const m=setInterval(()=>{n+=2;u.textContent=(n<80?'Đang tải ':'Đang cài đặt ')+n+'%';if(n==100){clearInterval(m);p.v=+q('#ver').value;u.disabled=false;u.hidden=true;q('#ver').hidden=true;q('#kq').textContent='';setTimeout(()=>q('#chk').click());draw();face('!','Đã lên bản '+V(p.v)+'!')}},300)};
+document.getElementById('bar').insertBefore(sw,document.getElementById('tasks'));
+draw();
+})();
+</script>
+<button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
+<script>
+(()=>{
+const BUILD='2026-12-25-2';
+if(!location.protocol.startsWith('http'))return;
+const b=document.getElementById('newver');let moi;
+async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
+b.onclick=()=>location.replace(location.pathname+'?b='+encodeURIComponent(moi));
+check();setInterval(check,60000);
+const c=document.getElementById('chk');if(c)c.addEventListener('click',check);
+})();
+</script>
+</body>
+</html>
