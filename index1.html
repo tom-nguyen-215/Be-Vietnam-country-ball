@@ -598,6 +598,8 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 #scr{height:190px;overflow:auto;background:#4fc3f7;color:#12303a;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:18px;padding:8px}#scr button{font-size:20px}
 .run{font-size:56px;animation:chay 2s ease-in-out infinite alternate}@keyframes chay{from{transform:translateX(-110px)}to{transform:translateX(110px)}}
 @media(max-width:500px){#tom meter{width:46px}#tom .st{gap:5px}}#rooms{max-width:620px;flex-shrink:0}#tom .ac{flex-shrink:0}#tom svg{min-height:120px}
+#tom svg{overflow:visible;touch-action:none;cursor:grab;user-select:none}#tom svg.hold{cursor:grabbing;animation:none}
+#cute{transition:transform .35s cubic-bezier(.3,1.6,.6,1)}.hold #cute{transition:none}
 #lock{position:fixed;inset:0;z-index:200005;background:#07181d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#lock[hidden]{display:none}#lock input{width:160px}#old[hidden]{display:none}
 #tom #buy button,#tom #fr button{width:auto;height:auto;border-radius:12px;padding:8px 12px;box-shadow:none}#fr{background:#fff;color:#12303a;border-radius:12px;padding:6px}
 #md{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;width:min(440px,96vw);max-height:55%;overflow:auto;background:#f6fbfa;color:#12303a;border-radius:12px;box-shadow:0 12px 32px #0008;padding:8px}#md[hidden],#md [hidden]{display:none}
@@ -724,7 +726,7 @@ box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab(
 q('#cl').onclick=q('#set .x').onclick=()=>set.hidden=true;q('#mx').onclick=()=>set.classList.toggle('max');
 const hd=q('#set header');hd.onpointerdown=e=>{if(e.target.closest('button')||set.classList.contains('max'))return;const r=set.getBoundingClientRect(),ox=e.clientX-r.left,oy=e.clientY-r.top;
 set.style.transform='none';set.style.bottom='auto';set.style.height=r.height+'px';
-const move=ev=>{set.style.left=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-ox))+'px';set.style.top=Math.max(0,Math.min(innerHeight-48-r.height,ev.clientY-oy))+'px'};
+const move=ev=>{set.style.left=Math.max(0,Math.min(innerWidth-r.width,ev.clientX-ox))+'px';set.style.top=Math.max(0,Math.min(innerHeight-56-r.height,ev.clientY-oy))+'px'};
 move(e);hd.setPointerCapture(e.pointerId);hd.onpointermove=move;hd.onpointerup=hd.onpointercancel=()=>hd.onpointermove=null};
 box.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{p.bg=b.dataset.bg;draw()});
 q('#img').onchange=e=>{const file=e.target.files[0];if(!file)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,1000/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);p.bg=c.toDataURL('image/jpeg',.7);draw();URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(file)};
@@ -741,7 +743,7 @@ let wild=false;
 setInterval(()=>{const c=q('#cute'),sv2=q('svg'),sad=p.v>=6.1&&!p.z&&p.s[1]<20;
 if(!sad){if(wild){wild=false;c.style.transform='';face('♥','Mình hết buồn rồi!')}return}
 if(sv2.classList.contains('hold')||!box.classList.contains('on'))return;
-const at=(x,y)=>new DOMPoint(x,y).matrixTransform(sv2.getScreenCTM().inverse()),lo=at(0,0),hi=at(innerWidth,innerHeight-48),r=(a,b)=>a+Math.random()*(b-a);
+const at=(x,y)=>new DOMPoint(x,y).matrixTransform(sv2.getScreenCTM().inverse()),lo=at(0,0),hi=at(innerWidth,innerHeight-56),r=(a,b)=>a+Math.random()*(b-a);
 c.style.transform='translate('+r(lo.x-30,hi.x-270)+'px,'+r(lo.y-9,hi.y-284)+'px)';
 if(!wild){wild=true;ghi('Bé buồn quá nên nhảy lung tung.')}q('#say').textContent='Mình buồn quá... chơi với mình đi!'},700);
 setInterval(()=>{if(p.v>=6.1&&!p.z&&(p.s[0]<30||p.s[3]<30)){add(1,-2);draw()}},8000);
@@ -825,7 +827,7 @@ const pt=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(sv.getScreenCTM().
 const stroke=x=>{rub+=Math.abs(x-px);px=x;if(rub>260){rub=0;moved=true;if(p.v>=3.1&&p.r=='tam'){add(3,10);face('🫧','Kỳ cọ sạch quá!')}else{add(1,6);face('♥','Thích quá, vuốt nữa đi!')}draw()}};
 sv.onpointerdown=e=>{moved=false;rub=0;if(!(p.v>=3)||e.target.id=='ball')return;const a=pt(e);px=a.x;d={x:a.x,y:a.y,head:a.y<130||(p.v>=3.1&&p.r=='tam')};sv.setPointerCapture(e.pointerId)};
 sv.onpointermove=e=>{if(!(p.v>=3))return;const a=pt(e);if(!d){if(e.pointerType=='mouse'&&a.y<130&&a.x>40&&a.x<260&&!p.z)stroke(a.x);return}
-if(d.head)return stroke(a.x);const dx=a.x-d.x,dy=a.y-d.y;if(!moved&&Math.hypot(dx,dy)<8)return;if(!moved){moved=true;sv.classList.add('hold');p.z=false;draw();face('!','Ối, mình bay rồi!')}const lo=pt({clientX:0,clientY:0}),hi=pt({clientX:innerWidth,clientY:innerHeight-48});
+if(d.head)return stroke(a.x);const dx=a.x-d.x,dy=a.y-d.y;if(!moved&&Math.hypot(dx,dy)<8)return;if(!moved){moved=true;sv.classList.add('hold');p.z=false;draw();face('!','Ối, mình bay rồi!')}const lo=pt({clientX:0,clientY:0}),hi=pt({clientX:innerWidth,clientY:innerHeight-56});
 cute.style.transform='translate('+Math.max(lo.x-30,Math.min(hi.x-270,dx))+'px,'+Math.max(lo.y-9,Math.min(hi.y-284,dy))+'px)'};
 sv.onpointerup=sv.onpointercancel=()=>{if(sv.classList.contains('hold'))face('?','Hạ cánh an toàn.');d=null;sv.classList.remove('hold');cute.style.transform=''};
 sv.onclick=e=>{if(moved){moved=false;return}if(e.target.id=='ball'){if(tired())return;add(1,10);add(2,-1);face('⚽','Sút! Vui quá!');draw();return}tap(e)};
@@ -841,7 +843,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-6';
+const BUILD='2026-12-25-7';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
