@@ -760,6 +760,12 @@ let sure=false;q('#rs').onclick=()=>{const b=q('#rs');if(p.pin&&prompt('Nhập m
 p={s:[80,80,80,80],c:20,z:false};sure=false;b.textContent='🗑️ Chơi lại từ đầu';set.hidden=true;draw()};
 let ac;box.addEventListener('click',e=>{if(p.m||!e.target.closest('button,svg'))return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(x){}});
 window.tomLook=look;look();
+const MOI=8.5;
+setTimeout(()=>{if((p.v||1)>=MOI)return;const st=q('#st');st.textContent='⚙️ Cài đặt 🔴';
+const o=document.createElement('div');o.id='tb-moi';o.setAttribute('role','status');o.style.cssText='position:fixed;right:8px;bottom:64px;z-index:200002;width:min(300px,94vw);background:#fff;color:#12303a;border:3px solid #0f8b8d;border-radius:12px;padding:12px;box-shadow:0 8px 24px #0006;text-align:left';
+const t=document.createElement('p');t.textContent='🔔 Có bản cập nhật mới '+V(MOI)+'! Bạn đang dùng bản '+V(p.v||1)+'.';
+const nut=(chu,fn)=>{const b=document.createElement('button');b.textContent=chu;b.style.marginRight='8px';b.onclick=()=>{o.remove();fn()};return b};
+o.append(t,nut('🔄 Cập nhật ngay',()=>{set.hidden=false;q('[data-t="1"]').click();q('#chk').click()}),nut('Để sau',()=>{}));box.append(o)},600);
 const cuReply=reply;
 reply=function(raw){const t=raw.toLowerCase().trim();if(!(p.v>=8.5)||t.startsWith('dạy:')||Object.hasOwn(p.learn||{},t)||['tự tử','tự làm đau','muốn chết'].some(x=>t.includes(x)))return cuReply(raw);
 const has=(...w)=>w.some(x=>t.includes(x)),pick=a=>a[Math.random()*a.length|0],ngay=d=>new Date(Date.now()+d*864e5).toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'numeric',year:'numeric'});
@@ -895,7 +901,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-22';
+const BUILD='2026-12-25-23';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
