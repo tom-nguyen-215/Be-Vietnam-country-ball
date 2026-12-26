@@ -636,6 +636,12 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 <rect id="bar2" x="20" y="130" width="262" height="80" fill="#663c3c" stroke="#3d3d00" style="display:none"/>
 </g>
 <g id="gl" style="display:none" fill="#111" stroke="#000" stroke-width="6"><rect x="78" y="148" width="62" height="42" rx="14"/><rect x="164" y="144" width="62" height="42" rx="14"/><path d="M140 164L164 162"/></g>
+<g data-tp="noel" style="display:none" stroke="#12303a" stroke-width="5" stroke-linejoin="round"><path d="M50 92Q90 0 170 12Q250 25 272 105L228 72L240 92Z" fill="#d61f26"/><rect x="42" y="78" width="212" height="26" rx="13" fill="#fff"/><circle cx="272" cy="112" r="19" fill="#fff"/></g>
+<g data-tp="tet" style="display:none" stroke="#7a4b00" stroke-width="5"><path d="M45 100Q60 30 150 28Q240 30 255 100Q150 72 45 100Z" fill="#ffcc00"/><path d="M62 72Q150 45 238 72" fill="none" stroke="#c0392b" stroke-width="9"/><g fill="#ff8fb1" stroke="#c2185b" stroke-width="3"><circle cx="230" cy="40" r="12"/><circle cx="252" cy="54" r="12"/><circle cx="232" cy="66" r="12"/></g></g>
+<g data-tp="trungthu" style="display:none" stroke="#12303a" stroke-width="4"><path d="M150 5L168 55H220L178 86L194 134L150 104L106 134L122 86L80 55H132Z" fill="#ff8c1a" transform="translate(45 0) scale(.7)"/><path d="M45 195V225" fill="none"/><ellipse cx="45" cy="248" rx="26" ry="24" fill="#e53935"/><path d="M45 224V272M32 228Q22 248 32 268M58 228Q68 248 58 268" fill="none" stroke="#ffd23f"/></g>
+<g data-tp="ma" style="display:none" stroke="#12303a" stroke-width="5" stroke-linejoin="round"><path d="M95 85L165 0L205 85Z" fill="#5b2a86"/><ellipse cx="150" cy="88" rx="118" ry="16" fill="#3b1a5a"/><rect x="112" y="60" width="82" height="16" fill="#ff8c1a"/></g>
+<g data-tp="sinhnhat" style="display:none" stroke="#12303a" stroke-width="5" stroke-linejoin="round"><path d="M98 85L150 0L202 85Z" fill="#29b6f6"/><path d="M122 46L178 46M108 70L192 70" stroke="#ffd23f" stroke-width="9"/><circle cx="150" cy="8" r="13" fill="#ff5d8f"/></g>
+<g data-tp="co" style="display:none" stroke="#12303a" stroke-width="4"><path d="M250 200L285 80" fill="none" stroke-width="7"/><path d="M285 80L352 95L340 140L273 122Z" fill="#da251d"/><path d="M314 92L319 107H335L322 116L327 131L314 122L301 131L306 116L293 107H309Z" fill="#ff0" stroke="none"/></g>
 <g id="pj" style="display:none" stroke="#12303a" stroke-width="5" stroke-linejoin="round">
 <path d="M48 214Q150 250 252 214Q228 278 150 278Q72 278 48 214Z" fill="#7aa7f0"/><path d="M80 232V258M115 242V274M185 242V274M220 232V258" stroke="#fff"/>
 <path d="M52 90Q75 10 165 18Q245 25 272 105L232 76L246 92Z" fill="#3f6fd1"/><rect x="45" y="72" width="205" height="26" rx="13" fill="#fff"/><circle cx="272" cy="112" r="18" fill="#fff"/></g>
@@ -672,7 +678,7 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 <div class="mb"><input type="file" id="mf" accept="audio/*" multiple aria-label="Chọn nhạc"><button id="demo">🎶 Nhạc của bé</button><audio id="au" controls></audio></div>
 <div class="mb"><input type="file" id="pf" accept="image/*" multiple aria-label="Chọn ảnh"><img id="pi" alt="Ảnh đang xem" hidden><button id="pn2" hidden>Ảnh tiếp ▶</button></div>
 <div class="mb"><textarea id="nw" rows="2" maxlength="200" placeholder="Viết vào nhật kí của bé"></textarea><button id="nsave">✏️ Ghi lại</button><div id="nlist"></div><button id="nclose">✖ Đóng nhật kí</button></div></div>
-<footer class="tb"><button id="st">⚙️ Cài đặt</button><button id="help" data-v75 hidden>❓ Hướng dẫn</button><button id="nc" data-v80 hidden>⭐ Nâng cấp</button><button id="xh">🥇 Xếp hạng</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
+<footer class="tb"><button id="st">⚙️ Cài đặt</button><button id="help" data-v75 hidden>❓ Hướng dẫn</button><button id="nc" data-v80 hidden>⭐ Nâng cấp</button><button id="xh">🥇 Xếp hạng</button><button id="tp">👕 Trang phục</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
 </section>
 <script>
 (()=>{
@@ -749,7 +755,7 @@ q('.os').onclick=sw.onclick;
 const set=q('#set'),look=()=>{q('#tn').textContent=p.n||'Bé Cute Hột Me';const tidy=p.v>=3.32,cur=p.r||'ngu',phong=(p.v>=3.532?{sh:['tv','talk','cb','gift','vv','nhay','nhac','anh','nk'],ngu:['nap','glass','vv'],an:['eat','tl'],tam:['bath'],choi:['play','vuon'],st:['sao','phao']}:{ngu:['nap','talk','glass','gift','cb'],an:['eat'],tam:['bath'],choi:['play','vuon']})[cur]||[];
 box.querySelectorAll('[data-a],#cb').forEach(b=>{if(b.id=='coin'||b.closest('#games'))return;const k=b.dataset.a||'cb',khoa=Object.entries({2:2,31:3.1,35:3.512,44:4.4,45:4.5,52:5.2,53:3.532,60:6,70:7,95:9.5}).some(([n,v])=>b.hasAttribute('data-v'+n)&&!(p.v>=v));b.hidden=khoa||(tidy&&!phong.includes(k))});
 box.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',p.v>=3&&b.dataset.p==cur));
-q('#pj').style.display=p.z?'':'none';q('#non').style.display=p.z?'none':'';if(p.z)q('#gl').style.display='none';
+q('#pj').style.display=p.z?'':'none';q('#non').style.display=p.z?'none':'';const tp=p.z?'':boDo();box.querySelectorAll('[data-tp]').forEach(e=>e.style.display=e.dataset.tp==tp?'':'none');if(['noel','tet','ma','sinhnhat'].includes(tp))q('#non').style.display='none';if(p.z)q('#gl').style.display='none';
 const tren=p.v>=9.5&&p.r=='st';box.style.color=tren?'#fff':'';
 const g=tren?'#0b1240,#3a2a6b':p.bg||'';box.style.background=p.z||!g?'':g.startsWith('data:')?'url("'+g+'") center / cover':g.includes(',')?'linear-gradient('+g+')':'linear-gradient('+g+' 65%,#c98d52 65%)';q('#snd').textContent=p.m?'🔇 Âm thanh: tắt':'🔊 Âm thanh: bật'};
 q('#st').onclick=()=>{set.hidden=!set.hidden;q('#nm').value=p.n||'';q('#bgc').value=p.bg||'#bfe9ff'};
@@ -770,6 +776,11 @@ if(!ds.length)k.textContent='Bạn đang dùng bản mới nhất (9.5).';else{k
 let sure=false;q('#rs').onclick=()=>{const b=q('#rs');if(p.pin&&prompt('Nhập mã PIN để chơi lại')!==p.pin)return;if(!sure){sure=true;b.textContent='Bấm lần nữa để xóa';setTimeout(()=>{sure=false;b.textContent='🗑️ Chơi lại từ đầu'},3000);return}
 p={s:[80,80,80,80],c:20,z:false};sure=false;b.textContent='🗑️ Chơi lại từ đầu';set.hidden=true;draw()};
 let ac;box.addEventListener('click',e=>{if(p.m||!e.target.closest('button,svg'))return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(x){}});
+window.boDoReady=true;
+function ngayLe(){const d=new Date(),m=d.getMonth()+1,n=d.getDate();let am='';try{const o={};new Intl.DateTimeFormat('en-u-ca-chinese',{month:'numeric',day:'numeric'}).formatToParts(d).forEach(x=>o[x.type]=x.value);am=o.month+'/'+o.day}catch(e){}
+if(/^1\/[1-7]$/.test(am))return 'tet';if(am=='8/15'||am=='8/14')return 'trungthu';if(m==12&&n>=20)return 'noel';if(m==10&&n>=29)return 'ma';if(m==9&&n<=3)return 'co';return ''}
+function boDo(){return !p.tp||p.tp=='auto'?ngayLe():p.tp}
+q('#tp').onclick=()=>sheet('👕 Trang phục',(w,show)=>{[['auto','📅 Tự thay theo ngày lễ'],['thuong','👒 Nón lá'],['tet','🌸 Tết'],['trungthu','🏮 Trung thu'],['noel','🎅 Giáng sinh'],['ma','🎃 Lễ hội hóa trang'],['sinhnhat','🥳 Sinh nhật'],['co','🇻🇳 Quốc khánh']].forEach(([k,ten])=>{const b=document.createElement('button');b.textContent=((p.tp||'auto')==k?'✅ ':'')+ten;b.onclick=()=>{p.tp=k;draw();show();if(p.z)q('#say').textContent='Khò... dậy mình mới mặc.'};w.append(b)})});
 window.tomLook=look;look();
 function tuoi(){const now=Date.now(),thang=2629800000;if(p.am==null){p.am=Math.max(0,(now-(p.born||now))/thang);p.at=now}p.am+=Math.max(0,now-p.at)/thang/(1+(p.v>=9.5&&p.up&&p.up.gia||0));p.at=now;return p.am}
 function veThe(){[['#c-hs','📇 Hồ sơ',fHS,8],['#c-tt','🏆 Thành tích',fTT,9]].forEach(([id,ten,fill,v])=>{const c=q(id);if(!(p.v>=v))return;const tam=document.createElement('div'),h=document.createElement('b');h.textContent=ten;tam.append(h);fill(tam,veThe);
@@ -928,7 +939,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-28';
+const BUILD='2026-12-25-29';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
