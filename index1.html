@@ -168,16 +168,17 @@ function unlock(){
  if(ver>='5.0'){add('music',music);speaker.hidden=false}
 }
 function screen(html){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:200000;background:#07181d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center';d.innerHTML=html;document.body.append(d);return d}
+function hintButton(d){const h=load('pinhint');if(!h)return;const b=document.createElement('button'),t=document.createElement('div');b.textContent='💡 Gợi ý PIN';b.style.color='#12303a';b.onclick=()=>t.textContent='Gợi ý: '+h;d.append(b,t)}
 function lock(){const pin=load('pin');if(!pin)return false;menu.style.display='none';
  const d=screen('<h2>🔒 Đã khóa</h2><input type="password" inputmode="numeric" maxlength="4" aria-label="Mã PIN" style="width:140px;color:#12303a"><button>Mở khóa</button><p></p>');
  const i=$('input',d),go=()=>{if(i.value==pin)d.remove();else{$('p',d).textContent='Sai mã PIN';i.value=''}};
- $('button',d).onclick=go;i.onkeydown=e=>{if(e.key=='Enter')go()};i.focus();return true}
+ $('button',d).onclick=go;i.onkeydown=e=>{if(e.key=='Enter')go()};hintButton(d);i.focus();return true}
 function login(){menu.style.display='none';
  const pin=load('pin');
  const d=screen('<div style="font-size:64px">👤</div><h2>Đăng nhập VịnhOS</h2><input aria-label="Tên người dùng" placeholder="Tên của bạn" maxlength="20" style="width:200px;color:#12303a"><input type="password" inputmode="numeric" maxlength="4" aria-label="Mã PIN" placeholder="Mã PIN" style="width:200px;color:#12303a"><button style="color:#12303a">Đăng nhập</button><p></p>');
  const [,,u,i,ok,msg]=d.children;u.value=load('user');i.hidden=!pin;
  const go=()=>{if(!u.value.trim())return msg.textContent='Hãy nhập tên.';if(pin&&i.value!=pin){i.value='';return msg.textContent='Sai mã PIN.'}save('user',u.value.trim());d.remove()};
- ok.onclick=go;u.onkeydown=i.onkeydown=e=>{if(e.key=='Enter')go()};(u.value&&pin?i:u).focus()}
+ ok.onclick=go;u.onkeydown=i.onkeydown=e=>{if(e.key=='Enter')go()};if(pin)hintButton(d);(u.value&&pin?i:u).focus()}
 let virus=load('virus');
 function reboot(why){menu.style.display='none';off.style.display='none';
  desk.querySelectorAll('.win').forEach(w=>w.remove());tasks.innerHTML='';
@@ -205,9 +206,11 @@ const sec=['🛡️','Bảo mật',b=>{
  b.innerHTML='<p>Đặt mã PIN 4 số cho màn hình khóa. Đây là khóa mô phỏng, đừng dùng mã PIN thật của bạn.</p><input type="password" inputmode="numeric" maxlength="4" aria-label="Mã PIN mới"><button>Lưu PIN</button><button>Tắt PIN</button><button>Khóa ngay</button><p></p>';
  const [,i,ok,del,now,msg]=b.children;
  const check=f=>()=>{const pin=load('pin');if(pin&&i.value!=pin)return msg.textContent='Nhập đúng PIN hiện tại để tắt.';f()};
- del.onclick=check(()=>{save('pin','');msg.textContent='Đã tắt PIN.'});
- ok.onclick=(()=>{const set=()=>{if(!/^\d{4}$/.test(i.value))return msg.textContent='PIN phải gồm đúng 4 chữ số.';save('pin',i.value);i.value='';msg.textContent=load('pin')?'Đã lưu PIN.':'Trình duyệt không cho lưu PIN.'};return()=>{if(load('pin'))return msg.textContent='Đã có PIN. Tắt PIN cũ trước khi đặt mới.';set()}})();
+ del.onclick=check(()=>{save('pin','');save('pinhint','');msg.textContent='Đã tắt PIN.'});
+ ok.onclick=(()=>{const set=()=>{if(!/^\d{4}$/.test(i.value))return msg.textContent='PIN phải gồm đúng 4 chữ số.';save('pin',i.value);save('pinhint','');i.value='';msg.textContent=load('pin')?'Đã lưu PIN.':'Trình duyệt không cho lưu PIN.'};return()=>{if(load('pin'))return msg.textContent='Đã có PIN. Tắt PIN cũ trước khi đặt mới.';set()}})();
  now.onclick=()=>{if(!lock())msg.textContent='Hãy đặt PIN trước.'};
+ const h=document.createElement('input'),hs=document.createElement('button');h.placeholder='Gợi ý PIN';h.maxLength=60;h.value=load('pinhint')||'';h.setAttribute('aria-label','Gợi ý PIN');hs.textContent='💡 Lưu gợi ý';
+ hs.onclick=()=>{const pin=load('pin');if(!pin)return msg.textContent='Hãy đặt PIN trước.';if(i.value!=pin)return msg.textContent='Nhập PIN hiện tại vào ô PIN để lưu gợi ý.';if(h.value.includes(pin))return msg.textContent='Gợi ý không được chứa mã PIN.';save('pinhint',h.value.trim());msg.textContent='Đã lưu gợi ý.'};b.append(h,hs);
 }];
 const sys={'VinhOS':{'System32':{'kernel.sys':'Nhân hệ điều hành (mô phỏng).','shell.dll':'Giao diện màn hình nền và thanh tác vụ.','drivers':{'wifi.sys':'Trình điều khiển wifi.','display.sys':'Trình điều khiển màn hình.'}},'explorer.exe':'Trình quản lý tệp.'},'boot.ini':'[boot]\nos=VinhOS\nversion=4.1','Program Files':{'Rắn săn mồi':{'snake.exe':'Trò chơi.'},'Bé Cute':{'pet.exe':'Thú cưng ảo.'}}};
 const fill=(path,about,names)=>{const dir=path.split('/').reduce((o,k)=>o[k]=o[k]||{},sys);names.split(' ').forEach(n=>dir[n]=`${about} (tệp mô phỏng)`)};
@@ -324,8 +327,8 @@ function addWallpaper(q){
  q.append(box);
 }
 function addReset(b){
- [['📁 Reset, giữ dữ liệu','Đưa VịnhOS về bản 1.0, xóa hình nền và mã PIN. Giữ ghi chú, tranh, thú cưng và tên người dùng.',['bg','ver','pin','virus','gone'],'#b9770e'],
-  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pet','tom','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
+ [['📁 Reset, giữ dữ liệu','Đưa VịnhOS về bản 1.0, xóa hình nền và mã PIN. Giữ ghi chú, tranh, thú cưng và tên người dùng.',['bg','ver','pin','pinhint','virus','gone'],'#b9770e'],
+  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pinhint','pet','tom','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
   const h=document.createElement('div'),x=document.createElement('button'),no=document.createElement('button');
   h.innerHTML=`<h3>${name}</h3><p>${about}</p>`;x.textContent=name;x.style.cssText=`background:${color};color:#fff`;no.textContent='Hủy';no.hidden=true;
   let sure=false;
@@ -652,12 +655,12 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 <div class="pn" hidden><label>Tên thú cưng <input id="nm" maxlength="20"></label><button id="snd"></button></div>
 <div class="pn" hidden><p id="about"></p></div>
 <div class="pn" hidden><p>Xóa xu, chỉ số và phiên bản của thú cưng.</p><button id="rs">🗑️ Chơi lại từ đầu</button></div>
-<div class="pn" hidden><p id="ps"></p><input type="password" id="old" inputmode="numeric" maxlength="4" placeholder="Mã PIN hiện tại" aria-label="Mã PIN hiện tại"><input type="password" id="new" inputmode="numeric" maxlength="4" placeholder="Mã PIN mới (4 số)" aria-label="Mã PIN mới"><button id="sp">💾 Lưu mã PIN</button><button id="dp">🔓 Xóa mã PIN</button><button id="lk">🔒 Khóa ngay</button><p id="pm" aria-live="polite"></p></div>
+<div class="pn" hidden><p id="ps"></p><input type="password" id="old" inputmode="numeric" maxlength="4" placeholder="Mã PIN hiện tại" aria-label="Mã PIN hiện tại"><input type="password" id="new" inputmode="numeric" maxlength="4" placeholder="Mã PIN mới (4 số)" aria-label="Mã PIN mới"><button id="sp">💾 Lưu mã PIN</button><button id="dp">🔓 Xóa mã PIN</button><input id="hint" maxlength="60" placeholder="Gợi ý PIN" aria-label="Gợi ý PIN"><button id="sh">💡 Lưu gợi ý</button><button id="lk">🔒 Khóa ngay</button><p id="pm" aria-live="polite"></p></div>
 <div class="pn" hidden><p id="nv" style="white-space:pre-line"></p><button id="nt">🎁 Nhận 10 xu</button></div>
 </div></div>
 <div id="chat" hidden><header><span>💬 Trò chuyện với bé</span><button id="cx" aria-label="Đóng">✕</button></header><div id="log" aria-live="polite"></div><input id="msg" aria-label="Tin nhắn" placeholder="Nhắn cho bé rồi nhấn Enter"></div>
 <div id="tvw" hidden><header><span>📺 TV của bé</span><button id="tx" aria-label="Tắt TV">✕</button></header><div id="scr" aria-live="polite"></div><nav><button data-c="0">🐰 Hoạt hình</button><button data-c="1">🎵 Ca nhạc</button><button data-c="2">➕ Học toán</button><button data-c="3">⛅ Thời tiết</button><button data-c="4">🍳 Nấu ăn</button></nav></div>
-<div id="lock" hidden><h2>🔒 Bé đang được khóa</h2><input type="password" id="lp" inputmode="numeric" maxlength="4" aria-label="Nhập mã PIN" placeholder="Mã PIN"><button id="ul">Mở khóa</button><p id="lm" aria-live="polite"></p><button id="lo">💻 Hệ điều hành</button></div>
+<div id="lock" hidden><h2>🔒 Bé đang được khóa</h2><input type="password" id="lp" inputmode="numeric" maxlength="4" aria-label="Nhập mã PIN" placeholder="Mã PIN"><button id="ul">Mở khóa</button><button id="gy">💡 Gợi ý PIN</button><p id="lm" aria-live="polite"></p><button id="lo">💻 Hệ điều hành</button></div>
 <div id="md" hidden><header><span id="mt"></span><button id="mx2" aria-label="Đóng">✕</button></header>
 <div class="mb"><input type="file" id="mf" accept="audio/*" multiple aria-label="Chọn nhạc"><button id="demo">🎶 Nhạc của bé</button><audio id="au" controls></audio></div>
 <div class="mb"><input type="file" id="pf" accept="image/*" multiple aria-label="Chọn ảnh"><img id="pi" alt="Ảnh đang xem" hidden><button id="pn2" hidden>Ảnh tiếp ▶</button></div>
@@ -786,12 +789,14 @@ add1('✖ Thôi',()=>{})}});
 box.querySelectorAll('[data-p],[data-a]').forEach(b=>b.addEventListener('click',()=>buy.hidden=true));
 q('[data-t="6"]').addEventListener('click',()=>quest());
 q('#nt').onclick=()=>{const d=today();if(d.got||!(d.an&&d.tam&&d.choi))return;d.got=true;p.c+=10;draw();quest()};
-const lockNow=()=>{if(!p.pin)return false;const md=q('#md');if(md){md.hidden=true;q('#au').pause()}set.hidden=true;q('#chat').hidden=true;q('#tvw').hidden=true;q('#lock').hidden=false;q('#lp').value='';q('#lm').textContent='';return true};
-const note=()=>{q('#ps').textContent=p.pin?'Đang bật mã PIN. Bé sẽ khóa mỗi khi mở file.':'Chưa đặt mã PIN.';q('#old').hidden=!p.pin;q('#dp').hidden=!p.pin;q('#old').value=q('#new').value=''};
+const lockNow=()=>{if(!p.pin)return false;const md=q('#md');if(md){md.hidden=true;q('#au').pause()}set.hidden=true;q('#chat').hidden=true;q('#tvw').hidden=true;q('#lock').hidden=false;q('#lp').value='';q('#lm').textContent='';q('#gy').hidden=!p.hint;return true};
+const note=()=>{q('#ps').textContent=p.pin?'Đang bật mã PIN. Bé sẽ khóa mỗi khi mở file.':'Chưa đặt mã PIN.';q('#old').hidden=!p.pin;q('#dp').hidden=!p.pin;q('#old').value=q('#new').value='';q('#hint').value=p.hint||''};
 const okOld=()=>{if(p.pin&&q('#old').value!==p.pin){q('#pm').textContent='Mã PIN hiện tại chưa đúng.';return false}return true};
 q('[data-t="5"]').addEventListener('click',()=>{q('#pm').textContent='';note()});
-q('#sp').onclick=()=>{if(!okOld())return;if(!/^\d{4}$/.test(q('#new').value)){q('#pm').textContent='Mã PIN cần đúng 4 chữ số.';return}p.pin=q('#new').value;draw();note();q('#pm').textContent='Đã lưu mã PIN.'};
-q('#dp').onclick=()=>{if(!okOld())return;delete p.pin;draw();note();q('#pm').textContent='Đã xóa mã PIN.'};
+q('#sp').onclick=()=>{if(!okOld())return;if(!/^\d{4}$/.test(q('#new').value)){q('#pm').textContent='Mã PIN cần đúng 4 chữ số.';return}p.pin=q('#new').value;delete p.hint;draw();note();q('#pm').textContent='Đã lưu mã PIN.'};
+q('#dp').onclick=()=>{if(!okOld())return;delete p.pin;delete p.hint;draw();note();q('#pm').textContent='Đã xóa mã PIN.'};
+q('#sh').onclick=()=>{const h=q('#hint').value.trim(),m=q('#pm');if(!p.pin)return m.textContent='Hãy đặt mã PIN trước.';if(!okOld())return;if(h.includes(p.pin))return m.textContent='Gợi ý không được chứa mã PIN.';p.hint=h;draw();m.textContent='Đã lưu gợi ý.'};
+q('#gy').onclick=()=>q('#lm').textContent='Gợi ý: '+p.hint;
 q('#lk').onclick=()=>{if(!lockNow())q('#pm').textContent='Hãy đặt mã PIN trước.'};
 const unlock2=()=>{if(q('#lp').value===p.pin)q('#lock').hidden=true;else{q('#lp').value='';q('#lm').textContent='Sai mã PIN.'}};
 q('#ul').onclick=unlock2;q('#lp').onkeydown=e=>{if(e.key=='Enter')unlock2()};q('#lo').onclick=sw.onclick;lockNow();
@@ -858,7 +863,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-15';
+const BUILD='2026-12-25-16';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
