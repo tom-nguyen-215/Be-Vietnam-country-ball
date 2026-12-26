@@ -328,7 +328,7 @@ function addWallpaper(q){
 }
 function addReset(b){
  [['📁 Reset, giữ dữ liệu','Đưa VịnhOS về bản 1.0, xóa hình nền và mã PIN. Giữ ghi chú, tranh, thú cưng và tên người dùng.',['bg','ver','pin','pinhint','virus','gone'],'#b9770e'],
-  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pinhint','pet','tom','tomRole','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
+  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pinhint','pet','tom','tomRole','tomAdmin','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
   const h=document.createElement('div'),x=document.createElement('button'),no=document.createElement('button');
   h.innerHTML=`<h3>${name}</h3><p>${about}</p>`;x.textContent=name;x.style.cssText=`background:${color};color:#fff`;no.textContent='Hủy';no.hidden=true;
   let sure=false;
@@ -870,7 +870,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-19';
+const BUILD='2026-12-25-20';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
@@ -907,14 +907,23 @@ document.getElementById('menu').append(m);
 <script>
 (()=>{
 const MA_ADMIN='7777'; // đổi mã admin ở đây
-try{if(localStorage.getItem('tomRole'))return}catch(e){}
+const ma=()=>{try{return localStorage.getItem('tomAdmin')||MA_ADMIN}catch(e){return MA_ADMIN}};
+function nutDoiMa(){const n=document.createElement('button');n.id='doima';n.textContent='🔑 Đổi mã';n.onclick=()=>{
+const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:300003;background:#07181dee;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px';
+d.innerHTML='<h3>Đổi mã admin</h3><input type="password" maxlength="20" placeholder="Mã hiện tại" aria-label="Mã hiện tại" style="color:#12303a"><input type="password" maxlength="20" placeholder="Mã mới (ít nhất 4 ký tự)" aria-label="Mã mới" style="color:#12303a"><input type="password" maxlength="20" placeholder="Nhập lại mã mới" aria-label="Nhập lại mã mới" style="color:#12303a"><button style="color:#12303a">Lưu</button><button style="color:#12303a">Đóng</button><p aria-live="polite"></p>';
+const [a,b,c]=d.querySelectorAll('input'),[luu,dong]=d.querySelectorAll('button'),msg=d.querySelector('p');
+luu.onclick=()=>{if(a.value!==ma())return msg.textContent='Mã hiện tại chưa đúng.';if(b.value.length<4)return msg.textContent='Mã mới cần ít nhất 4 ký tự.';if(b.value!==c.value)return msg.textContent='Hai lần nhập chưa giống nhau.';
+try{localStorage.setItem('tomAdmin',b.value);a.value=b.value=c.value='';msg.textContent='Đã đổi mã admin.'}catch(e){msg.textContent='Trình duyệt không cho lưu.'}};
+dong.onclick=()=>d.remove();document.body.append(d)};
+document.querySelector('#tom .tb .os').after(n)}
+try{const r=localStorage.getItem('tomRole');if(r){if(r=='admin')nutDoiMa();return}}catch(e){}
 const o=document.createElement('div');o.id='role';o.style.cssText='position:fixed;inset:0;z-index:300000;background:#07181d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center';
 o.innerHTML='<h2>Bạn là ai?</h2><button id="r-play" style="color:#12303a">🎮 Người chơi</button><button id="r-adm" style="color:#12303a">🔑 Admin</button><div id="r-box" hidden><input id="r-code" type="password" maxlength="20" placeholder="Mã admin" aria-label="Mã admin" style="color:#12303a"> <button id="r-ok" style="color:#12303a">Xác minh</button></div><p id="r-msg" aria-live="polite"></p>';
 document.body.append(o);
 const $=id=>document.getElementById(id),done=role=>{try{localStorage.setItem('tomRole',role)}catch(e){}o.remove()};
 $('r-play').onclick=()=>{done('choi');$('help').onclick()};
 $('r-adm').onclick=()=>{$('r-box').hidden=false;$('r-code').focus()};
-const check=()=>{if($('r-code').value===MA_ADMIN)done('admin');else{$('r-code').value='';$('r-msg').textContent='Sai mã admin.'}};
+const check=()=>{if($('r-code').value===ma()){done('admin');nutDoiMa()}else{$('r-code').value='';$('r-msg').textContent='Sai mã admin.'}};
 $('r-ok').onclick=check;$('r-code').onkeydown=e=>{if(e.key=='Enter')check()};
 })();
 </script>
