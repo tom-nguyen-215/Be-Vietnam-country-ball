@@ -328,7 +328,7 @@ function addWallpaper(q){
 }
 function addReset(b){
  [['📁 Reset, giữ dữ liệu','Đưa VịnhOS về bản 1.0, xóa hình nền và mã PIN. Giữ ghi chú, tranh, thú cưng và tên người dùng.',['bg','ver','pin','pinhint','virus','gone'],'#b9770e'],
-  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pinhint','pet','tom','tomRole','tomAdmin','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
+  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pinhint','pet','tom','tomRole','tomAdmin','tomRank','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
   const h=document.createElement('div'),x=document.createElement('button'),no=document.createElement('button');
   h.innerHTML=`<h3>${name}</h3><p>${about}</p>`;x.textContent=name;x.style.cssText=`background:${color};color:#fff`;no.textContent='Hủy';no.hidden=true;
   let sure=false;
@@ -666,7 +666,7 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 <div class="mb"><input type="file" id="mf" accept="audio/*" multiple aria-label="Chọn nhạc"><button id="demo">🎶 Nhạc của bé</button><audio id="au" controls></audio></div>
 <div class="mb"><input type="file" id="pf" accept="image/*" multiple aria-label="Chọn ảnh"><img id="pi" alt="Ảnh đang xem" hidden><button id="pn2" hidden>Ảnh tiếp ▶</button></div>
 <div class="mb"><textarea id="nw" rows="2" maxlength="200" placeholder="Viết vào nhật kí của bé"></textarea><button id="nsave">✏️ Ghi lại</button><div id="nlist"></div><button id="nclose">✖ Đóng nhật kí</button></div></div>
-<footer class="tb"><button id="st">⚙️ Cài đặt</button><button id="help" data-v75 hidden>❓ Hướng dẫn</button><button id="nc" data-v80 hidden>⭐ Nâng cấp</button><button id="hs" data-v80 hidden>📇 Hồ sơ</button><button id="tt" data-v90 hidden>🏆 Thành tích</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
+<footer class="tb"><button id="st">⚙️ Cài đặt</button><button id="help" data-v75 hidden>❓ Hướng dẫn</button><button id="nc" data-v80 hidden>⭐ Nâng cấp</button><button id="hs" data-v80 hidden>📇 Hồ sơ</button><button id="tt" data-v90 hidden>🏆 Thành tích</button><button id="xh">🥇 Xếp hạng</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
 </section>
 <script>
 (()=>{
@@ -760,6 +760,12 @@ let sure=false;q('#rs').onclick=()=>{const b=q('#rs');if(p.pin&&prompt('Nhập m
 p={s:[80,80,80,80],c:20,z:false};sure=false;b.textContent='🗑️ Chơi lại từ đầu';set.hidden=true;draw()};
 let ac;box.addEventListener('click',e=>{if(p.m||!e.target.closest('button,svg'))return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(x){}});
 window.tomLook=look;look();
+q('#xh').onclick=()=>sheet('🥇 Bảng xếp hạng',w=>{const c=p.cnt||{},ten=p.n||'Bé Cute Hột Me',diem=p.c+10*((c.an||0)+(c.tam||0)+(c.choi||0)+(c.rau||0))+20*Object.keys(p.got||{}).length;
+let bang={};try{bang=JSON.parse(localStorage.getItem('tomRank'))||{}}catch(e){}
+if(p.rankName&&p.rankName!==ten)delete bang[p.rankName];p.rankName=ten;bang[ten]=Math.max(diem,bang[ten]||0);try{localStorage.setItem('tomRank',JSON.stringify(bang))}catch(e){}draw();
+const ds=Object.entries(bang).map(([n,d])=>[n,d,n===ten]).concat([['Bé Mì (máy)',500],['Bé Phở (máy)',300],['Bé Bánh (máy)',150],['Bé Rau (máy)',60]]).sort((a,b)=>b[1]-a[1]);
+ds.forEach(([n,d,toi],i)=>{const e=document.createElement('div');e.textContent=(['🥇','🥈','🥉'][i]||i+1+'.')+' '+n+' · '+d+' điểm'+(toi?' ← bạn':'');if(toi)e.style.fontWeight='700';w.append(e)});
+hang(w,'Điểm = xu + 10 cho mỗi lần chăm, chơi, thu hoạch + 20 cho mỗi thành tích.')});
 q('#tt').onclick=()=>sheet('🏆 Thành tích',(w,show)=>{const c=p.cnt||{},up=Object.values(p.up||{}).reduce((a,b)=>a+b,0);p.got=p.got||{};
 [['an','🍜 Ăn 10 lần',c.an,10,30],['tam','🛁 Tắm 10 lần',c.tam,10,30],['choi','⚽ Chơi 10 ván',c.choi,10,40],['rau','🥬 Thu hoạch 5 lần',c.rau,5,40],['up','⭐ Nâng cấp 3 lần',up,3,50],['giau','💰 Có 200 xu',p.c,200,50]].forEach(([k,ten,co,can,thuong])=>{
 const b=document.createElement('button'),du=(co||0)>=can;b.textContent=ten+' · '+(p.got[k]?'✅ Đã nhận':du?'🎁 Nhận '+thuong+' xu':Math.min(co||0,can)+'/'+can);b.disabled=!!p.got[k]||!du;
@@ -905,7 +911,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-24';
+const BUILD='2026-12-25-25';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
