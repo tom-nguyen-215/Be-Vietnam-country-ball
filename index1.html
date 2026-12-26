@@ -802,6 +802,9 @@ if(mon=='toan'){[hoi,dung]=toan(p.lop);sai=[dung+1,dung+10]}else{const ds=NH[mon
 const h=document.createElement('b');h.textContent=hoi;w.append(h);const kq=document.createElement('div');
 [dung,...sai].sort(()=>Math.random()-.5).forEach(v=>nut(String(v),k=>{if(kq.dataset.xong)return;if(v!==dung){k.disabled=true;kq.textContent='Chưa đúng, thử lại nhé.';return}kq.dataset.xong=1;k.textContent='✅ '+v;p.c+=2;add(1,4);draw();kq.textContent='Đúng rồi! +2 xu';face('!','Giỏi quá!');nut('Câu tiếp ▶',show)}));w.append(kq)})}
 window.tomLook=look;look();
+let coTin=false;try{coTin=!!sessionStorage.getItem('tomMsg')}catch(e){}
+if(!coTin)setTimeout(()=>{const h=new Date().getHours(),buoi=h<11?'sáng':h<13?'trưa':h<18?'chiều':'tối',le={tet:' Chúc mừng năm mới! 🌸',trungthu:' Trung thu vui vẻ! 🏮',noel:' Giáng sinh vui vẻ! 🎄',ma:' Lễ hội vui nhé! 🎃',co:' Mừng Quốc khánh! 🇻🇳'}[ngayLe()]||'';
+face('♥','Chào buổi '+buoi+(p.u?', '+p.u:'')+'! Mình là '+(p.n||'Bé Cute Hột Me')+'.'+le)},300);
 function tuoi(){const now=Date.now(),thang=2629800000;if(p.am==null){p.am=Math.max(0,(now-(p.born||now))/thang);p.at=now}p.am+=Math.max(0,now-p.at)/thang/(1+(p.v>=9.5&&p.up&&p.up.gia||0));p.at=now;return p.am}
 function veThe(){[['#c-hs','📇 Hồ sơ',fHS,8],['#c-tt','🏆 Thành tích',fTT,9]].forEach(([id,ten,fill,v])=>{const c=q(id);if(!(p.v>=v))return;const tam=document.createElement('div'),h=document.createElement('b');h.textContent=ten;tam.append(h);fill(tam,veThe);
 if(c.dataset.h!==tam.innerHTML){c.dataset.h=tam.innerHTML;c.replaceChildren(...tam.childNodes)}})}
@@ -959,7 +962,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-30';
+const BUILD='2026-12-25-31';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
