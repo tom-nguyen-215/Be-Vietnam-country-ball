@@ -648,7 +648,7 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 <div id="set" hidden><header><span>⚙️ Cài đặt</span><button class="x" aria-label="Thu nhỏ">—</button><button id="mx" aria-label="Phóng to">□</button><button id="cl" aria-label="Đóng">✕</button></header>
 <div class="bd"><nav><button data-t="0">🖼️ Hình nền</button><button data-t="1">🔄 Cập nhật</button><button data-t="2">🐣 Thú cưng</button><button data-t="3">ℹ️ Giới thiệu</button><button data-t="4">♻️ Đặt lại</button><button data-t="5" data-v42>🛡️ Bảo mật</button><button data-t="6" data-v43>📋 Nhiệm vụ</button></nav>
 <div class="pn">Chọn hình nền:<button data-bg="">Mặc định</button><button data-bg="#f6a25a,#b5487a">Hoàng hôn</button><button data-bg="#0b1440,#3b4a8c">Đêm sao</button><button data-bg="#8fd0a0,#1f5c3f">Rừng thông</button><label>Màu tự chọn <input type="color" id="bgc" value="#bfe9ff"></label><b>Ảnh từ máy</b><input type="file" id="img" accept="image/*"></div>
-<div class="pn" hidden><button id="chk">🔍 Kiểm tra cập nhật</button><p id="kq" aria-live="polite"></p><select id="ver" aria-label="Chọn bản cập nhật" hidden></select><button class="up" hidden>🔄 Cập nhật</button></div>
+<div class="pn" hidden><button id="chk">🔍 Kiểm tra cập nhật</button><p id="kq" aria-live="polite"></p><select id="ver" aria-label="Chọn bản cập nhật" hidden></select><button class="up" hidden>🔄 Cập nhật</button><div id="dg" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"><b>⏪ Lùi phiên bản</b><select id="old-v" aria-label="Chọn bản cũ"></select><button id="dgb">⏪ Lùi về bản này</button><p id="dgm" aria-live="polite"></p></div></div>
 <div class="pn" hidden><label>Tên thú cưng <input id="nm" maxlength="20"></label><button id="snd"></button></div>
 <div class="pn" hidden><p id="about"></p></div>
 <div class="pn" hidden><p>Xóa xu, chỉ số và phiên bản của thú cưng.</p><button id="rs">🗑️ Chơi lại từ đầu</button></div>
@@ -671,7 +671,7 @@ const box=document.getElementById('tom'),q=s=>box.querySelector(s);
 let p={s:[80,80,80,80],c:20,z:false};
 const read=()=>{try{p=JSON.parse(localStorage.getItem('tom'))||p}catch(e){}};read();
 const clamp=v=>Math.max(0,Math.min(100,v));
-function draw(){p.s.forEach((v,i)=>q('#m'+i).value=v);q('#tc').textContent=p.c;const v2=p.v>=2,v3=p.v>=3;q('#tv').textContent=V(p.v||1)+'';const u=q('.up');if(p.v>=6.1)u.hidden=true;box.querySelectorAll('[data-v60]').forEach(e=>e.hidden=!(p.v>=6));box.querySelectorAll('[data-v52]').forEach(e=>e.hidden=!(p.v>=5.2));box.querySelectorAll('[data-v45]').forEach(e=>e.hidden=!(p.v>=4.5));box.querySelectorAll('[data-v44]').forEach(e=>e.hidden=!(p.v>=4.4));box.querySelectorAll('[data-v43]').forEach(e=>e.hidden=!(p.v>=4.3));box.querySelectorAll('[data-v42]').forEach(e=>e.hidden=!(p.v>=4.2));box.querySelectorAll('[data-v53]').forEach(e=>e.hidden=!(p.v>=3.532));box.querySelectorAll('[data-v35]').forEach(e=>e.hidden=!(p.v>=3.512));box.querySelectorAll('[data-v31]').forEach(e=>e.hidden=!(p.v>=3.1));
+function draw(){p.s.forEach((v,i)=>q('#m'+i).value=v);q('#tc').textContent=p.c;const v2=p.v>=2,v3=p.v>=3;q('#tv').textContent=V(p.v||1)+'';const u=q('.up');if(p.v>=6.5)u.hidden=true;box.querySelectorAll('[data-v60]').forEach(e=>e.hidden=!(p.v>=6));box.querySelectorAll('[data-v52]').forEach(e=>e.hidden=!(p.v>=5.2));box.querySelectorAll('[data-v45]').forEach(e=>e.hidden=!(p.v>=4.5));box.querySelectorAll('[data-v44]').forEach(e=>e.hidden=!(p.v>=4.4));box.querySelectorAll('[data-v43]').forEach(e=>e.hidden=!(p.v>=4.3));box.querySelectorAll('[data-v42]').forEach(e=>e.hidden=!(p.v>=4.2));box.querySelectorAll('[data-v53]').forEach(e=>e.hidden=!(p.v>=3.532));box.querySelectorAll('[data-v35]').forEach(e=>e.hidden=!(p.v>=3.512));box.querySelectorAll('[data-v31]').forEach(e=>e.hidden=!(p.v>=3.1));
 const r=v3?(p.r||'ngu'):'';box.querySelectorAll('[data-r]').forEach(e=>e.style.display=e.dataset.r==r?'':'none');q('#chan').style.display=r=='ngu'&&p.z?'':'none';q('#rooms').hidden=!v3;box.querySelectorAll('[data-v2]').forEach(e=>e.hidden=!v2);q('#gl').style.display=v2&&p.g?'':'none';box.classList.toggle('sleep',p.z);q('#eo').style.display=p.z?'none':'';q('#ec').style.display=p.z?'':'none';if(window.tomLook)window.tomLook();try{localStorage.setItem('tom',JSON.stringify(p))}catch(e){}}
 let t,hits=0,last=0;
 function face(sym,text,open,angry){clearTimeout(t);q('#sym').textContent=sym;q('#sym').setAttribute('fill',angry?'#f00':'#000');q('#bar2').style.display=angry?'':'none';q('#say').textContent=text;
@@ -722,7 +722,7 @@ const sw=document.createElement('button');sw.textContent='🐣 Thú cưng';
 sw.onclick=()=>{const on=box.classList.toggle('on');document.getElementById('menu').style.display='none';if(on){read();draw()}else if(rec&&rec.state=='recording')rec.stop()};
 q('.os').onclick=sw.onclick;
 const set=q('#set'),look=()=>{q('#tn').textContent=p.n||'Bé Cute Hột Me';const tidy=p.v>=3.32,cur=p.r||'ngu',phong=(p.v>=3.532?{sh:['tv','talk','cb','gift','vv','nhay','nhac','anh','nk'],ngu:['nap','glass','vv'],an:['eat','tl'],tam:['bath'],choi:['play']}:{ngu:['nap','talk','glass','gift','cb'],an:['eat'],tam:['bath'],choi:['play']})[cur]||[];
-box.querySelectorAll('[data-a],#cb').forEach(b=>{if(b.id=='coin'||b.closest('#games'))return;const k=b.dataset.a||'cb',khoa=(b.hasAttribute('data-v2')&&!(p.v>=2))||(b.hasAttribute('data-v31')&&!(p.v>=3.1))||(b.hasAttribute('data-v35')&&!(p.v>=3.512));b.hidden=khoa||(tidy&&!phong.includes(k))});
+box.querySelectorAll('[data-a],#cb').forEach(b=>{if(b.id=='coin'||b.closest('#games'))return;const k=b.dataset.a||'cb',khoa=Object.entries({2:2,31:3.1,35:3.512,44:4.4,45:4.5,52:5.2,53:3.532,60:6}).some(([n,v])=>b.hasAttribute('data-v'+n)&&!(p.v>=v));b.hidden=khoa||(tidy&&!phong.includes(k))});
 box.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',p.v>=3&&b.dataset.p==cur));
 q('#pj').style.display=p.z?'':'none';q('#non').style.display=p.z?'none':'';if(p.z)q('#gl').style.display='none';
 const g=p.bg||'';box.style.background=p.z||!g?'':g.startsWith('data:')?'url("'+g+'") center / cover':g.includes(',')?'linear-gradient('+g+')':'linear-gradient('+g+' 65%,#c98d52 65%)';q('#snd').textContent=p.m?'🔇 Âm thanh: tắt':'🔊 Âm thanh: bật'};
@@ -739,13 +739,18 @@ q('#img').onchange=e=>{const file=e.target.files[0];if(!file)return;const im=new
 q('#nm').oninput=e=>{p.n=e.target.value;draw()};q('#bgc').oninput=e=>{p.bg=e.target.value;draw()};
 q('#snd').onclick=()=>{p.m=!p.m;draw()};
 q('#chk').onclick=()=>{const b=q('#chk'),k=q('#kq');q('#ver').hidden=true;b.disabled=true;k.textContent='Đang kiểm tra...';q('.up').hidden=true;
-setTimeout(()=>{b.disabled=false;const v=p.v||1;const ds=[[2,'2.0: phở, kem, trò Chẵn lẻ, kính râm'],[3,'3.0: bốn phòng, nhấc bổng và vuốt ve'],[3.1,'3.1: quà mỗi ngày, trà sữa, kỳ cọ'],[3.32,'3.32: nút gọn theo từng phòng'],[3.512,'3.5.12: bé biết trò chuyện'],[3.532,'3.5.32: phòng sinh hoạt, xếp lại nút'],[4,'4.0: chương trình TV bấm xem được'],[4.1,'4.1: giao diện gọn gàng'],[4.2,'4.2: mục Bảo mật trong Cài đặt'],[4.3,'4.3: nhiệm vụ mỗi ngày'],[4.4,'4.4: tủ lạnh cất đồ ăn thừa'],[4.5,'4.5: nút Vuốt ve'],[5.1,'5.1: mua đồ ăn rồi chọn ăn luôn hoặc cất tủ'],[5.2,'5.2: nút Nhảy múa'],[6,'6.0: nghe nhạc, xem ảnh, nhật kí'],[6.1,'6.1: bé biết buồn và nhảy lung tung']].filter(x=>x[0]>v);
-if(!ds.length)k.textContent='Bạn đang dùng bản mới nhất (6.1).';else{k.textContent='Đang dùng '+V(v)+'. Có '+ds.length+' bản chưa cài:\n'+ds.map(x=>'• Bản '+x[1]).join('\n');const sel=q('#ver');sel.textContent='';ds.forEach(x=>sel.add(new Option('Lên bản '+V(x[0]),x[0])));sel.value=ds[ds.length-1][0];sel.hidden=false;q('.up').textContent='🔄 Cập nhật';q('.up').hidden=false}},1500)};
+setTimeout(()=>{b.disabled=false;const v=p.v||1;const ds=[[2,'2.0: phở, kem, trò Chẵn lẻ, kính râm'],[3,'3.0: bốn phòng, nhấc bổng và vuốt ve'],[3.1,'3.1: quà mỗi ngày, trà sữa, kỳ cọ'],[3.32,'3.32: nút gọn theo từng phòng'],[3.512,'3.5.12: bé biết trò chuyện'],[3.532,'3.5.32: phòng sinh hoạt, xếp lại nút'],[4,'4.0: chương trình TV bấm xem được'],[4.1,'4.1: giao diện gọn gàng'],[4.2,'4.2: mục Bảo mật trong Cài đặt'],[4.3,'4.3: nhiệm vụ mỗi ngày'],[4.4,'4.4: tủ lạnh cất đồ ăn thừa'],[4.5,'4.5: nút Vuốt ve'],[5.1,'5.1: mua đồ ăn rồi chọn ăn luôn hoặc cất tủ'],[5.2,'5.2: nút Nhảy múa'],[6,'6.0: nghe nhạc, xem ảnh, nhật kí'],[6.1,'6.1: bé biết buồn và nhảy lung tung'],[6.5,'6.5: kiểm tra tổng thể, sửa lỗi']].filter(x=>x[0]>v);
+if(!ds.length)k.textContent='Bạn đang dùng bản mới nhất (6.5).';else{k.textContent='Đang dùng '+V(v)+'. Có '+ds.length+' bản chưa cài:\n'+ds.map(x=>'• Bản '+x[1]).join('\n');const sel=q('#ver');sel.textContent='';ds.forEach(x=>sel.add(new Option('Lên bản '+V(x[0]),x[0])));sel.value=ds[ds.length-1][0];sel.hidden=false;q('.up').textContent='🔄 Cập nhật';q('.up').hidden=false}},1500)};
 let sure=false;q('#rs').onclick=()=>{const b=q('#rs');if(p.pin&&prompt('Nhập mã PIN để chơi lại')!==p.pin)return;if(!sure){sure=true;b.textContent='Bấm lần nữa để xóa';setTimeout(()=>{sure=false;b.textContent='🗑️ Chơi lại từ đầu'},3000);return}
 p={s:[80,80,80,80],c:20,z:false};sure=false;b.textContent='🗑️ Chơi lại từ đầu';set.hidden=true;draw()};
 let ac;box.addEventListener('click',e=>{if(p.m||!e.target.closest('button,svg'))return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(x){}});
 window.tomLook=look;look();
-const nb=q('[data-a=nap]'),lbl=()=>{nb.innerHTML=p.z?'<i>☀️</i>Dậy':'<i>🌙</i>Ngủ'};lbl();nb.addEventListener('click',lbl);setInterval(lbl,500);
+const olds=()=>{const sel=q('#old-v'),cur=p.v||1;sel.textContent='';[1,2,3,3.1,3.32,3.512,3.532,4,4.1,4.2,4.3,4.4,4.5,5.1,5.2,6,6.1].filter(v=>v<cur).reverse().forEach(v=>sel.add(new Option('Bản '+V(v),v)));sel.hidden=q('#dgb').hidden=!sel.length};
+q('[data-t="1"]').addEventListener('click',()=>{q('#dgm').textContent='';olds()});q('#chk').addEventListener('click',olds);
+q('#dgb').onclick=()=>{const v=+q('#old-v').value,m=q('#dgm');if(q('.up').disabled)return m.textContent='Đang cập nhật, chờ xong đã.';if(p.pin&&v<4.2)return m.textContent='Bản này chưa có mục Bảo mật. Hãy xóa mã PIN trước khi lùi.';
+p.v=v;if(v<3.532&&p.r=='sh')p.r='ngu';['#chat','#tvw','#md','#shop','#games','#fr','#buy'].forEach(i=>q(i).hidden=true);q('#au').pause();q('#mh').setAttribute('fill','#555');q('#cute').style.transform='';
+q('.up').hidden=q('#ver').hidden=true;q('#kq').textContent='';draw();olds();m.textContent='Đã lùi về bản '+V(v)+'. Xu và đồ vẫn được giữ.';face('!','Mình về bản '+V(v)+' rồi.')};
+const nb=q('[data-a=nap]'),lbl=()=>{if(nb.dataset.z===String(p.z))return;nb.dataset.z=String(p.z);nb.innerHTML=p.z?'<i>☀️</i>Dậy':'<i>🌙</i>Ngủ'};lbl();nb.addEventListener('click',lbl);setInterval(lbl,500);
 let wild=false;
 setInterval(()=>{const c=q('#cute'),sv2=q('svg'),sad=p.v>=6.1&&!p.z&&p.s[1]<20;
 if(!sad){if(wild){wild=false;c.style.transform='';face('♥','Mình hết buồn rồi!')}return}
@@ -758,7 +763,7 @@ const au=q('#au'),pi=q('#pi');let photos=[],pos=0,tune=[];
 const stop=()=>{au.pause();tune.forEach(clearTimeout);tune=[]};
 const closeMd=()=>{stop();q('#md').hidden=true};
 const list=()=>q('#nlist').textContent=(p.nk||[]).join('\n')||'Nhật kí còn trống.';
-function media(n){q('#tvw').hidden=true;q('#chat').hidden=true;q('#md').hidden=false;q('#mt').textContent=['🎵 Nghe nhạc','🖼️ Xem ảnh','📔 Nhật kí của bé'][n];box.querySelectorAll('.mb').forEach((e,i)=>e.hidden=i!=n);if(n!=0)stop();if(n==2)list()}
+function media(n){set.hidden=true;q('#mh').setAttribute('fill','#555');q('#tvw').hidden=true;q('#chat').hidden=true;q('#md').hidden=false;q('#mt').textContent=['🎵 Nghe nhạc','🖼️ Xem ảnh','📔 Nhật kí của bé'][n];box.querySelectorAll('.mb').forEach((e,i)=>e.hidden=i!=n);if(n!=0)stop();if(n==2)list()}
 const enjoy=(sym,text)=>{add(1,5);face(sym,text);draw()};
 q('#mf').onchange=e=>{const file=e.target.files;if(!file.length)return;stop();let i=0;const play=()=>{au.src=URL.createObjectURL(file[i]);au.play().catch(()=>{})};au.onended=()=>{i=(i+1)%file.length;play()};play()};
 au.onplay=()=>{ghi('Nghe nhạc cùng bạn.');enjoy('♪','Hay quá!')};
@@ -790,7 +795,7 @@ q('#ul').onclick=unlock2;q('#lp').onkeydown=e=>{if(e.key=='Enter')unlock2()};q('
 const scr=q('#scr');let ch;
 const el=(tag,text,fn)=>{const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;scr.append(e);return e};
 const beep=hz=>{if(p.m)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.3)}catch(e){}};
-function show(n){ch=n;scr.textContent='';q('#mh').setAttribute('fill','#4fc3f7');add(1,3);
+function show(n){['#chat','#md','#set'].forEach(i=>q(i).hidden=true);q('#au').pause();ch=n;scr.textContent='';q('#mh').setAttribute('fill','#4fc3f7');add(1,3);
 if(n==0){const c=el('div','🐰');c.className='run';const t=el('div','Thỏ Bông đi tìm cà rốt.');let i=0;el('button','Xem tiếp ▶',()=>{const d=[['🐰🌳','Thỏ tìm sau gốc cây, chỉ thấy lá.'],['🐰🐢','Bạn Rùa chỉ đường ra vườn.'],['🐰🥕','Tìm thấy rồi! Thỏ chia cho Rùa một nửa.']][i++%3];c.textContent=d[0];t.textContent=d[1]})}
 else if(n==1){el('div','Bấm nốt để hát cùng bé');const row=el('div','');[['Đô',262],['Rê',294],['Mi',330],['Fa',349],['Son',392],['La',440],['Si',494]].forEach(([k,hz])=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>beep(hz);row.append(b)})}
 else if(n==2){const a=1+(Math.random()*9|0),b=1+(Math.random()*9|0);el('div',a+' + '+b+' = ?');const row=el('div','');[a+b,a+b+1,a+b-1].sort(()=>Math.random()-.5).forEach(x=>{const k=document.createElement('button');k.textContent=x;k.onclick=()=>{if(x==a+b){p.c+=2;draw();show(2)}else k.disabled=true};row.append(k,' ')});el('small','Đúng được 2 xu. Bạn có '+p.c+' xu.')}
@@ -826,7 +831,7 @@ if(has('yêu','thích bạn','thương'))return 'Mình cũng quý bạn!';
 if(has('chào','hello','hi '))return 'Chào '+(p.u||'bạn')+'! Hôm nay thế nào?';
 if(has('bạn là ai','tên gì'))return 'Mình là '+(p.n||'Bé Cute Hột Me')+'.';
 return 'Câu này mình chưa biết. Bạn dạy mình bằng cách nhắn: dạy: câu hỏi = câu trả lời'}
-q('#cb').onclick=()=>{q('#chat').hidden=false;if(!log.textContent)line('🐣 Mình biết nói chuyện rồi! Thử: bạn khỏe không, kể chuyện, ăn mì, đi ngủ, dạy: câu hỏi = câu trả lời');q('#msg').focus()};
+q('#cb').onclick=()=>{['#tvw','#md','#set'].forEach(i=>q(i).hidden=true);q('#au').pause();q('#chat').hidden=false;if(!log.textContent)line('🐣 Mình biết nói chuyện rồi! Thử: bạn khỏe không, kể chuyện, ăn mì, đi ngủ, dạy: câu hỏi = câu trả lời');q('#msg').focus()};
 q('#cx').onclick=()=>q('#chat').hidden=true;
 q('#msg').onkeydown=e=>{const t=e.target.value.trim();if(e.key!='Enter'||e.isComposing||!t)return;e.target.value='';line('🧑 '+t);const r=reply(t);line('🐣 '+r);face('💬',r);draw()};
 const sv=q('svg'),cute=q('#cute'),tap=sv.onclick;let d=null,moved=false,rub=0,px=0;
@@ -850,7 +855,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-11';
+const BUILD='2026-12-25-13';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
