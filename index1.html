@@ -708,7 +708,7 @@ function mark(k){today()[k]=true;ghi({an:'Được ăn ngon.',tam:'Được tắ
 function ghi(text){p.nk=p.nk||[];p.nk.unshift(new Date().toLocaleString('vi-VN',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' · '+text);p.nk.length=Math.min(p.nk.length,50)}
 function quest(){const d=today(),o=k=>d[k]?'✅ ':'⬜ ';q('#nv').textContent=o('an')+'Cho bé ăn một món\n'+o('tam')+'Tắm cho bé\n'+o('choi')+'Chơi một ván với bé'+(d.got?'\nHôm nay đã nhận thưởng.':'');q('#nt').disabled=!!d.got||!(d.an&&d.tam&&d.choi)}
 function fridge(){const box2=q('#fr');box2.textContent='';const l=p.tl||[];if(!l.length){box2.textContent='Tủ lạnh đang trống.';return}
-l.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.f+' (còn '+Math.ceil(m.n)+')';b.onclick=()=>{if(p.z)return face('z','Đánh thức mình dậy đã.');const an=Math.min(m.n,100-p.s[0]);if(an<1)return face('!','Mình no quá, để sau nhé.');add(0,an);m.n-=an;if(m.n<1)l.splice(i,1);mark('an');face('🍽️','Ăn '+m.f+' trong tủ lạnh, ngon!');draw();fridge()};box2.append(b)})}
+l.forEach((m,i)=>{const b=document.createElement('button');b.textContent=m.f+' (còn '+Math.ceil(m.n)+')';b.onclick=()=>{if(p.z)return face('z','Đánh thức mình dậy đã.');const an=Math.min(10,m.n,100-p.s[0]);if(an<1)return face('!','Mình no quá, để sau nhé.');add(0,an);m.n-=an;if(m.n<1)l.splice(i,1);mark('an');face('🍽️',m.n<1?'Hết '+m.f+' rồi, ngon quá!':'Ăn một miếng '+m.f+', còn '+Math.ceil(m.n)+'.');draw();fridge()};box2.append(b)})}
 const tired=()=>p.z?(face('z','Đánh thức mình dậy đã.'),true):p.s[2]<10?(face('z','Mình mệt, cho mình ngủ đã.'),true):false;
 function end(win,text){mark('choi');if(win)p.c+=6;add(1,15);add(2,-3);add(3,-3);face(win?'!':'?',text+(win?' Bạn được 6 xu.':''));draw()}
 function options(list,fn){q('#pick').innerHTML='';list.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(!tired())fn(i)};q('#pick').append(b)})}
@@ -855,7 +855,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-13';
+const BUILD='2026-12-25-14';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
