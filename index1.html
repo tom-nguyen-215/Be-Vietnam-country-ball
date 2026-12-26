@@ -328,7 +328,7 @@ function addWallpaper(q){
 }
 function addReset(b){
  [['📁 Reset, giữ dữ liệu','Đưa VịnhOS về bản 1.0, xóa hình nền và mã PIN. Giữ ghi chú, tranh, thú cưng và tên người dùng.',['bg','ver','pin','pinhint','virus','gone'],'#b9770e'],
-  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pinhint','pet','tom','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
+  ['🗑️ Reset, xóa tất cả','Đưa VịnhOS về bản 1.0 và xóa toàn bộ, gồm cả ghi chú, tranh, thú cưng và tên người dùng. Không lấy lại được.',['user','files','trash','gone','bg','ver','pin','pinhint','pet','tom','tomRole','virus'],'#c0392b']].forEach(([name,about,keys,color])=>{
   const h=document.createElement('div'),x=document.createElement('button'),no=document.createElement('button');
   h.innerHTML=`<h3>${name}</h3><p>${about}</p>`;x.textContent=name;x.style.cssText=`background:${color};color:#fff`;no.textContent='Hủy';no.hidden=true;
   let sure=false;
@@ -666,7 +666,7 @@ addEventListener('click',e=>{if(e.target.type=='file')e.target.value=''},true);
 <div class="mb"><input type="file" id="mf" accept="audio/*" multiple aria-label="Chọn nhạc"><button id="demo">🎶 Nhạc của bé</button><audio id="au" controls></audio></div>
 <div class="mb"><input type="file" id="pf" accept="image/*" multiple aria-label="Chọn ảnh"><img id="pi" alt="Ảnh đang xem" hidden><button id="pn2" hidden>Ảnh tiếp ▶</button></div>
 <div class="mb"><textarea id="nw" rows="2" maxlength="200" placeholder="Viết vào nhật kí của bé"></textarea><button id="nsave">✏️ Ghi lại</button><div id="nlist"></div><button id="nclose">✖ Đóng nhật kí</button></div></div>
-<footer class="tb"><button id="st">⚙️ Cài đặt</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
+<footer class="tb"><button id="st">⚙️ Cài đặt</button><button id="help" data-v75 hidden>❓ Hướng dẫn</button><button class="os">💻 Hệ điều hành</button><span id="ck"></span></footer>
 </section>
 <script>
 (()=>{
@@ -677,7 +677,7 @@ const box=document.getElementById('tom'),q=s=>box.querySelector(s);
 let p={s:[80,80,80,80],c:20,z:false};
 const read=()=>{try{p=JSON.parse(localStorage.getItem('tom'))||p}catch(e){}};read();
 const clamp=v=>Math.max(0,Math.min(100,v));
-function draw(){p.s.forEach((v,i)=>q('#m'+i).value=v);q('#tc').textContent=p.c;const v2=p.v>=2,v3=p.v>=3;q('#tv').textContent=V(p.v||1)+'';const u=q('.up');if(p.v>=7)u.hidden=true;box.querySelectorAll('[data-v70]').forEach(e=>e.hidden=!(p.v>=7));box.querySelectorAll('[data-v60]').forEach(e=>e.hidden=!(p.v>=6));box.querySelectorAll('[data-v52]').forEach(e=>e.hidden=!(p.v>=5.2));box.querySelectorAll('[data-v45]').forEach(e=>e.hidden=!(p.v>=4.5));box.querySelectorAll('[data-v44]').forEach(e=>e.hidden=!(p.v>=4.4));box.querySelectorAll('[data-v43]').forEach(e=>e.hidden=!(p.v>=4.3));box.querySelectorAll('[data-v42]').forEach(e=>e.hidden=!(p.v>=4.2));box.querySelectorAll('[data-v53]').forEach(e=>e.hidden=!(p.v>=3.532));box.querySelectorAll('[data-v35]').forEach(e=>e.hidden=!(p.v>=3.512));box.querySelectorAll('[data-v31]').forEach(e=>e.hidden=!(p.v>=3.1));
+function draw(){p.s.forEach((v,i)=>q('#m'+i).value=v);q('#tc').textContent=p.c;const v2=p.v>=2,v3=p.v>=3;q('#tv').textContent=V(p.v||1)+'';const u=q('.up');if(p.v>=7.5)u.hidden=true;box.querySelectorAll('[data-v75]').forEach(e=>e.hidden=!(p.v>=7.5));box.querySelectorAll('[data-v70]').forEach(e=>e.hidden=!(p.v>=7));box.querySelectorAll('[data-v60]').forEach(e=>e.hidden=!(p.v>=6));box.querySelectorAll('[data-v52]').forEach(e=>e.hidden=!(p.v>=5.2));box.querySelectorAll('[data-v45]').forEach(e=>e.hidden=!(p.v>=4.5));box.querySelectorAll('[data-v44]').forEach(e=>e.hidden=!(p.v>=4.4));box.querySelectorAll('[data-v43]').forEach(e=>e.hidden=!(p.v>=4.3));box.querySelectorAll('[data-v42]').forEach(e=>e.hidden=!(p.v>=4.2));box.querySelectorAll('[data-v53]').forEach(e=>e.hidden=!(p.v>=3.532));box.querySelectorAll('[data-v35]').forEach(e=>e.hidden=!(p.v>=3.512));box.querySelectorAll('[data-v31]').forEach(e=>e.hidden=!(p.v>=3.1));
 const r=v3?(p.r||'ngu'):'';box.querySelectorAll('[data-r]').forEach(e=>e.style.display=e.dataset.r==r?'':'none');q('#chan').style.display=r=='ngu'&&p.z?'':'none';q('#rooms').hidden=!v3;box.querySelectorAll('[data-v2]').forEach(e=>e.hidden=!v2);q('#gl').style.display=v2&&p.g?'':'none';box.classList.toggle('sleep',p.z);q('#eo').style.display=p.z?'none':'';q('#ec').style.display=p.z?'':'none';if(window.tomLook)window.tomLook();try{localStorage.setItem('tom',JSON.stringify(p))}catch(e){}}
 let t,hits=0,last=0;
 function face(sym,text,open,angry){clearTimeout(t);q('#sym').textContent=sym;q('#sym').setAttribute('fill',angry?'#f00':'#000');q('#bar2').style.display=angry?'':'none';q('#say').textContent=text;
@@ -751,14 +751,14 @@ q('#img').onchange=e=>{const file=e.target.files[0];if(!file)return;const im=new
 q('#nm').oninput=e=>{p.n=e.target.value;draw()};q('#bgc').oninput=e=>{p.bg=e.target.value;draw()};
 q('#snd').onclick=()=>{p.m=!p.m;draw()};
 q('#chk').onclick=()=>{const b=q('#chk'),k=q('#kq');q('#ver').hidden=true;b.disabled=true;k.textContent='Đang kiểm tra...';q('.up').hidden=true;
-setTimeout(()=>{b.disabled=false;const v=p.v||1;const ds=[[2,'2.0: phở, kem, trò Chẵn lẻ, kính râm'],[3,'3.0: bốn phòng, nhấc bổng và vuốt ve'],[3.1,'3.1: quà mỗi ngày, trà sữa, kỳ cọ'],[3.32,'3.32: nút gọn theo từng phòng'],[3.512,'3.5.12: bé biết trò chuyện'],[3.532,'3.5.32: phòng sinh hoạt, xếp lại nút'],[4,'4.0: chương trình TV bấm xem được'],[4.1,'4.1: giao diện gọn gàng'],[4.2,'4.2: mục Bảo mật trong Cài đặt'],[4.3,'4.3: nhiệm vụ mỗi ngày'],[4.4,'4.4: tủ lạnh cất đồ ăn thừa'],[4.5,'4.5: nút Vuốt ve'],[5.1,'5.1: mua đồ ăn rồi chọn ăn luôn hoặc cất tủ'],[5.2,'5.2: nút Nhảy múa'],[6,'6.0: nghe nhạc, xem ảnh, nhật kí'],[6.1,'6.1: bé biết buồn và nhảy lung tung'],[6.5,'6.5: kiểm tra tổng thể, sửa lỗi'],[7,'7.0: vườn rau']].filter(x=>x[0]>v);
-if(!ds.length)k.textContent='Bạn đang dùng bản mới nhất (7.0).';else{k.textContent='Đang dùng '+V(v)+'. Có '+ds.length+' bản chưa cài:\n'+ds.map(x=>'• Bản '+x[1]).join('\n');const sel=q('#ver');sel.textContent='';ds.forEach(x=>sel.add(new Option('Lên bản '+V(x[0]),x[0])));sel.value=ds[ds.length-1][0];sel.hidden=false;q('.up').textContent='🔄 Cập nhật';q('.up').hidden=false}},1500)};
+setTimeout(()=>{b.disabled=false;const v=p.v||1;const ds=[[2,'2.0: phở, kem, trò Chẵn lẻ, kính râm'],[3,'3.0: bốn phòng, nhấc bổng và vuốt ve'],[3.1,'3.1: quà mỗi ngày, trà sữa, kỳ cọ'],[3.32,'3.32: nút gọn theo từng phòng'],[3.512,'3.5.12: bé biết trò chuyện'],[3.532,'3.5.32: phòng sinh hoạt, xếp lại nút'],[4,'4.0: chương trình TV bấm xem được'],[4.1,'4.1: giao diện gọn gàng'],[4.2,'4.2: mục Bảo mật trong Cài đặt'],[4.3,'4.3: nhiệm vụ mỗi ngày'],[4.4,'4.4: tủ lạnh cất đồ ăn thừa'],[4.5,'4.5: nút Vuốt ve'],[5.1,'5.1: mua đồ ăn rồi chọn ăn luôn hoặc cất tủ'],[5.2,'5.2: nút Nhảy múa'],[6,'6.0: nghe nhạc, xem ảnh, nhật kí'],[6.1,'6.1: bé biết buồn và nhảy lung tung'],[6.5,'6.5: kiểm tra tổng thể, sửa lỗi'],[7,'7.0: vườn rau'],[7.5,'7.5: hướng dẫn chơi']].filter(x=>x[0]>v);
+if(!ds.length)k.textContent='Bạn đang dùng bản mới nhất (7.5).';else{k.textContent='Đang dùng '+V(v)+'. Có '+ds.length+' bản chưa cài:\n'+ds.map(x=>'• Bản '+x[1]).join('\n');const sel=q('#ver');sel.textContent='';ds.forEach(x=>sel.add(new Option('Lên bản '+V(x[0]),x[0])));sel.value=ds[ds.length-1][0];sel.hidden=false;q('.up').textContent='🔄 Cập nhật';q('.up').hidden=false}},1500)};
 let sure=false;q('#rs').onclick=()=>{const b=q('#rs');if(p.pin&&prompt('Nhập mã PIN để chơi lại')!==p.pin)return;if(!sure){sure=true;b.textContent='Bấm lần nữa để xóa';setTimeout(()=>{sure=false;b.textContent='🗑️ Chơi lại từ đầu'},3000);return}
 p={s:[80,80,80,80],c:20,z:false};sure=false;b.textContent='🗑️ Chơi lại từ đầu';set.hidden=true;draw()};
 let ac;box.addEventListener('click',e=>{if(p.m||!e.target.closest('button,svg'))return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(x){}});
 window.tomLook=look;look();
 setTimeout(()=>{try{const m=sessionStorage.getItem('tomMsg');if(m){sessionStorage.removeItem('tomMsg');face('!',m)}}catch(e){}});
-const olds=()=>{const sel=q('#old-v'),cur=p.v||1;sel.textContent='';[1,2,3,3.1,3.32,3.512,3.532,4,4.1,4.2,4.3,4.4,4.5,5.1,5.2,6,6.1,6.5].filter(v=>v<cur).reverse().forEach(v=>sel.add(new Option('Bản '+V(v),v)));sel.hidden=q('#dgb').hidden=!sel.length};
+const olds=()=>{const sel=q('#old-v'),cur=p.v||1;sel.textContent='';[1,2,3,3.1,3.32,3.512,3.532,4,4.1,4.2,4.3,4.4,4.5,5.1,5.2,6,6.1,6.5,7].filter(v=>v<cur).reverse().forEach(v=>sel.add(new Option('Bản '+V(v),v)));sel.hidden=q('#dgb').hidden=!sel.length};
 q('[data-t="1"]').addEventListener('click',()=>{q('#dgm').textContent='';olds()});q('#chk').addEventListener('click',olds);
 q('#dgb').onclick=()=>{const v=+q('#old-v').value,m=q('#dgm');if(q('.up').disabled)return m.textContent='Đang cập nhật, chờ xong đã.';if(p.pin&&v<4.2)return m.textContent='Bản này chưa có mục Bảo mật. Hãy xóa mã PIN trước khi lùi.';
 p.v=v;if(v<3.532&&p.r=='sh')p.r='ngu';['#chat','#tvw','#md','#shop','#games','#fr','#buy'].forEach(i=>q(i).hidden=true);q('#au').pause();q('#mh').setAttribute('fill','#555');q('#cute').style.transform='';
@@ -870,13 +870,52 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-17';
+const BUILD='2026-12-25-19';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
 b.onclick=()=>location.replace(location.pathname+'?b='+encodeURIComponent(moi));
 check();setInterval(check,60000);
 const c=document.getElementById('chk');if(c)c.addEventListener('click',check);
+})();
+</script>
+<script>
+(()=>{
+function guide(title,items){const o=document.createElement('div');o.id='guide';o.style.cssText='position:fixed;inset:0;z-index:300002;background:#0008;display:flex;align-items:center;justify-content:center;padding:12px';
+const w=document.createElement('div');w.style.cssText='background:#f6fbfa;color:#12303a;border-radius:12px;padding:16px;width:min(460px,100%);max-height:85%;overflow:auto;text-align:left';
+const h=document.createElement('h3');h.textContent=title;const ul=document.createElement('ul');items.forEach(t=>{const li=document.createElement('li');li.textContent=t;li.style.marginBottom='6px';ul.append(li)});
+const x=document.createElement('button');x.textContent='✖ Đã hiểu';x.style.color='#12303a';x.onclick=()=>o.remove();w.append(h,ul,x);o.append(w);document.body.append(o)}
+document.getElementById('help').onclick=()=>guide('🐣 Cách chơi với bé',[
+'Theo dõi 4 thanh: no, vui, sức, sạch. Thanh nào thấp thì chăm cái đó.',
+'Phòng ngủ: cho bé ngủ để hồi sức, bấm Dậy để đánh thức.',
+'Chỗ ăn: mua đồ ăn bằng xu, chọn ăn luôn hoặc cất tủ lạnh.',
+'Nhà tắm: tắm cho bé, giữ và chà ngang để kỳ cọ.',
+'Khu vui chơi: chơi trò để kiếm xu, trồng rau miễn phí trong vườn.',
+'Sinh hoạt: TV, nhạc, ảnh, nhật kí, trò chuyện.',
+'Kéo nửa dưới người bé để nhấc lên, vuốt qua đầu để vuốt ve.',
+'Cài đặt: đổi hình nền, cập nhật hoặc lùi phiên bản, đặt mã PIN.']);
+const m=document.createElement('button');m.textContent='❓ Hướng dẫn';m.onclick=()=>{document.getElementById('menu').style.display='none';guide('💻 Cách dùng VịnhOS',[
+'Đăng nhập bằng tên của bạn, nhập thêm mã PIN nếu đã đặt.',
+'Bấm Bắt đầu để mở menu: khởi động lại, khóa máy, hướng dẫn.',
+'Cửa sổ kéo được bằng thanh tiêu đề, có nút thu nhỏ, phóng to và đóng.',
+'Tệp đã xóa nằm trong Thùng rác và khôi phục được.',
+'Cài đặt: hình nền, cập nhật, bảo mật, diệt virus, đặt lại.',
+'Nút Thú cưng trên thanh tác vụ để quay về chơi với bé.'])};
+document.getElementById('menu').append(m);
+})();
+</script>
+<script>
+(()=>{
+const MA_ADMIN='7777'; // đổi mã admin ở đây
+try{if(localStorage.getItem('tomRole'))return}catch(e){}
+const o=document.createElement('div');o.id='role';o.style.cssText='position:fixed;inset:0;z-index:300000;background:#07181d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center';
+o.innerHTML='<h2>Bạn là ai?</h2><button id="r-play" style="color:#12303a">🎮 Người chơi</button><button id="r-adm" style="color:#12303a">🔑 Admin</button><div id="r-box" hidden><input id="r-code" type="password" maxlength="20" placeholder="Mã admin" aria-label="Mã admin" style="color:#12303a"> <button id="r-ok" style="color:#12303a">Xác minh</button></div><p id="r-msg" aria-live="polite"></p>';
+document.body.append(o);
+const $=id=>document.getElementById(id),done=role=>{try{localStorage.setItem('tomRole',role)}catch(e){}o.remove()};
+$('r-play').onclick=()=>{done('choi');$('help').onclick()};
+$('r-adm').onclick=()=>{$('r-box').hidden=false;$('r-code').focus()};
+const check=()=>{if($('r-code').value===MA_ADMIN)done('admin');else{$('r-code').value='';$('r-msg').textContent='Sai mã admin.'}};
+$('r-ok').onclick=check;$('r-code').onkeydown=e=>{if(e.key=='Enter')check()};
 })();
 </script>
 </body>
