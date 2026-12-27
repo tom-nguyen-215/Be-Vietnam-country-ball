@@ -696,7 +696,7 @@ let p={s:[80,80,80,80],c:20,z:false};
 const read=()=>{try{p=JSON.parse(localStorage.getItem('tom'))||p}catch(e){}};read();
 const clamp=v=>Math.max(0,Math.min(100,v));
 function draw(){p.s.forEach((v,i)=>q('#m'+i).value=v);q('#tc').textContent=p.c;const v2=p.v>=2,v3=p.v>=3;q('#tv').textContent=V(p.v||1)+'';const u=q('.up');if(p.v>=10.5)u.hidden=true;box.querySelectorAll('[data-v100]').forEach(e=>e.hidden=!(p.v>=10));box.querySelectorAll('[data-v95]').forEach(e=>e.hidden=!(p.v>=9.5));box.querySelectorAll('[data-v90]').forEach(e=>e.hidden=!(p.v>=9));box.querySelectorAll('[data-v85]').forEach(e=>e.hidden=!(p.v>=8.5));box.querySelectorAll('[data-v80]').forEach(e=>e.hidden=!(p.v>=8));box.querySelectorAll('[data-v75]').forEach(e=>e.hidden=!(p.v>=7.5));box.querySelectorAll('[data-v70]').forEach(e=>e.hidden=!(p.v>=7));box.querySelectorAll('[data-v60]').forEach(e=>e.hidden=!(p.v>=6));box.querySelectorAll('[data-v52]').forEach(e=>e.hidden=!(p.v>=5.2));box.querySelectorAll('[data-v45]').forEach(e=>e.hidden=!(p.v>=4.5));box.querySelectorAll('[data-v44]').forEach(e=>e.hidden=!(p.v>=4.4));box.querySelectorAll('[data-v43]').forEach(e=>e.hidden=!(p.v>=4.3));box.querySelectorAll('[data-v42]').forEach(e=>e.hidden=!(p.v>=4.2));box.querySelectorAll('[data-v53]').forEach(e=>e.hidden=!(p.v>=3.532));box.querySelectorAll('[data-v35]').forEach(e=>e.hidden=!(p.v>=3.512));box.querySelectorAll('[data-v31]').forEach(e=>e.hidden=!(p.v>=3.1));
-const r=v3?(p.r||'ngu'):'';box.querySelectorAll('[data-r]').forEach(e=>e.style.display=e.dataset.r==r?'':'none');q('#chan').style.display=r=='ngu'&&p.z?'':'none';q('#rooms').hidden=!v3;box.querySelectorAll('[data-v2]').forEach(e=>e.hidden=!v2);q('#gl').style.display=v2&&p.g?'':'none';box.classList.toggle('sleep',p.z);q('#eo').style.display=p.z?'none':'';q('#ec').style.display=p.z?'':'none';if(window.tomLook)window.tomLook();try{localStorage.setItem('tom',JSON.stringify(p))}catch(e){}}
+const r=v3?(p.r||'ngu'):'';box.querySelectorAll('[data-r]').forEach(e=>e.style.display=e.dataset.r==r?'':'none');q('#chan').style.display=r=='ngu'&&p.z?'':'none';q('#rooms').hidden=!v3;box.querySelectorAll('[data-v2]').forEach(e=>e.hidden=!v2);q('#gl').style.display=v2&&p.g?'':'none';box.classList.toggle('sleep',p.z);if(window.tomCam)window.tomCam();else q('#eo').style.display=p.z?'none':'';q('#ec').style.display=p.z?'':'none';if(window.tomLook)window.tomLook();try{localStorage.setItem('tom',JSON.stringify(p))}catch(e){}}
 let t,hits=0,last=0;
 function face(sym,text,open,angry){clearTimeout(t);q('#sym').textContent=sym;q('#sym').setAttribute('fill',angry?'#f00':'#000');q('#bar2').style.display=angry?'':'none';q('#say').textContent=text;
 const s=q('svg');s.classList.remove('jump');void s.offsetWidth;s.classList.add('jump');
@@ -811,7 +811,7 @@ window.tomLook=look;look();
 let cam='',hen;const cuFace=face;
 face=function(sym,text,open,angry){cuFace(sym,text,open,angry);clearTimeout(hen);cam=angry?'gian':sym=='♥'?'yeu':sym=='?'?'ngac':sym=='z'?'met':'vui';hen=setTimeout(()=>cam='',2500);bieuCam()};
 function bieuCam(){const k=!(p.v>=10.5)||p.z?'':cam||(p.s[1]<35?'buon':p.s[2]<25?'met':p.s[1]>=90?'vui':'');box.querySelectorAll('[data-bc]').forEach(e=>e.style.display=e.dataset.bc==k?'':'none');q('#eo').style.display=p.z||k?'none':''}
-setInterval(bieuCam,300);
+window.tomCam=bieuCam;setInterval(bieuCam,300);
 let coTin=false;try{coTin=!!sessionStorage.getItem('tomMsg')}catch(e){}
 if(!coTin)setTimeout(()=>{const h=new Date().getHours(),buoi=h<11?'sáng':h<13?'trưa':h<18?'chiều':'tối',le={tet:' Chúc mừng năm mới! 🌸',trungthu:' Trung thu vui vẻ! 🏮',noel:' Giáng sinh vui vẻ! 🎄',ma:' Lễ hội vui nhé! 🎃',co:' Mừng Quốc khánh! 🇻🇳'}[ngayLe()]||'';
 face('♥','Chào buổi '+buoi+(p.u?', '+p.u:'')+'! Mình là '+(p.n||'Bé Cute Hột Me')+'.'+le)},300);
@@ -972,7 +972,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-32';
+const BUILD='2026-12-25-33';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
