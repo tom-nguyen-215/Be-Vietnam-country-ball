@@ -834,6 +834,7 @@ if(mon=='toan'){[hoi,dung]=toan(p.lop);sai=[dung+1,dung+10]}else{const ds=NH[mon
 const h=document.createElement('b');h.textContent=hoi;w.append(h);const kq=document.createElement('div');
 [dung,...sai].sort(()=>Math.random()-.5).forEach(v=>nut(String(v),k=>{if(kq.dataset.xong)return;if(v!==dung){k.disabled=true;kq.textContent='Chưa đúng, thử lại nhé.';return}kq.dataset.xong=1;k.textContent='✅ '+v;p.c+=2;add(1,4);draw();kq.textContent='Đúng rồi! +2 xu';face('!','Giỏi quá!');nut('Câu tiếp ▶',show)}));w.append(kq)})}
 window.tomLook=look;look();
+setInterval(()=>{if(!p.z&&p.s[0]<20){add(1,-3);q('#say').textContent='Mình đói quá, buồn ghê... cho mình ăn đi.';draw()}},8000);
 function hoi(){if(!(p.v>=24))return 1;return Math.random()<.6?4+Math.floor(Math.random()*3):2+Math.floor(Math.random()*9)}
 q('[data-t="3"]').addEventListener('click',()=>{if(!(p.v>=23))return;const a=q('#about');a.textContent='';a.style.margin='0';
 const the=(chu,css)=>{const d=document.createElement('div');d.textContent=chu;d.style.cssText='border-radius:12px;padding:10px;margin-bottom:8px;'+css;a.append(d);return d};
@@ -1073,7 +1074,7 @@ draw();
 <button id="newver" hidden style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:300000;background:#0f8b8d;color:#fff;padding:10px 16px;box-shadow:0 4px 16px #0006">🆕 Có bản mới. Bấm để cập nhật</button>
 <script>
 (()=>{
-const BUILD='2026-12-25-56';
+const BUILD='2026-12-25-57';
 if(!location.protocol.startsWith('http'))return;
 const b=document.getElementById('newver');let moi;
 async function check(){try{const t=await(await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD){moi=m[1];b.hidden=false}}catch(e){}}
