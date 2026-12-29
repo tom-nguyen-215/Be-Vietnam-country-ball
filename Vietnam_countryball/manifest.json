@@ -1,0 +1,21 @@
+{
+ "name": "Bé Cute Hột Me",
+ "short_name": "Bé Cute",
+ "start_url": "index1.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#07181d",
+ "theme_color": "#0d2b33",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
